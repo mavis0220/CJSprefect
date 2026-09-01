@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>才俊學校 - 風紀當值管理系統 (雲端即時儲存版)</title>
+
+    <style>
+        * { box-sizing: border-box; font-family: 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif; }
+        
+        body { 
+            background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
+            background-attachment: fixed;
+            min-height: 100vh; 
+            margin: 0; 
+            padding: 16px; 
+            color: #0f172a; 
+        }
+        
+        .container { 
+            max-width: 1200px; 
+            margin: 0 auto; 
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            padding: 24px; 
+            border-radius: 24px; 
+            box-shadow: 0 12px 35px rgba(14, 165, 233, 0.2), 0 0 0 2px rgba(255, 255, 255, 0.8); 
+        }
+        
+        .header-banner {
+            background: linear-gradient(135deg, #0284c7 0%, #38bdf8 60%, #818cf8 100%);
+            color: white;
+            padding: 20px 15px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(2, 132, 199, 0.3);
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .header-title-line1 {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .header-title-line2 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #e0f2fe;
+            display: block;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .sync-status {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 11px;
+            background: rgba(255,255,255,0.25);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+        }
+
+        .nav-tabs { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 20px; 
+            border-bottom: 2px solid #e0f2fe; 
+            padding-bottom: 12px; 
+            flex-wrap: wrap; 
+        }
+
+        .tab-btn { 
+            padding: 10px 18px; 
+            border: 2px solid #bae6fd; 
+            background: #ffffff; 
+            color: #0369a1;
+            border-radius: 50px; 
+            cursor: pointer; 
+            font-weight: 700; 
+            font-size: 14px;
+            transition: all 0.25s ease; 
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+
+        .tab-btn:hover {
+            transform: translateY(-2px);
+            background: #f0f9ff;
+            border-color: #38bdf8;
+        }
+
+        .tab-btn.active { 
+            background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%); 
+            color: white; 
+            border-color: #38bdf8;
+            box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35);
+            transform: translateY(-2px);
+        }
+        
+        .panel { display: none; }
+        .panel.active { display: block; }
+        
+        .card { 
+            background: #ffffff; 
+            border: 1.5px solid #e0f2fe; 
+            padding: 18px; 
+            border-radius: 16px; 
+            margin-bottom: 16px; 
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.05);
+        }
+
+        .pwd-card {
+            max-width: 400px;
+            margin: 30px auto;
+            text-align: center;
+            background: #f0f9ff;
+            border: 2px dashed #7dd3fc;
+            padding: 24px;
+            border-radius: 20px;
+            box-shadow: 0 6px 18px rgba(56, 189, 248, 0.15);
+        }
+
+        .collapsible-header {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            color: #0369a1;
+            padding: 12px 16px;
+            width: 100%;
+            text-align: left;
+            border: 1.5px solid #bae6fd;
+            border-radius: 14px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            transition: all 0.2s;
+        }
+        .collapsible-header:hover { background: #bae6fd; color: #0284c7; }
+        .collapsible-content { display: none; padding: 5px 0; }
+        .collapsible-content.open { display: block; }
+
+        .view-grid-4cols {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .floor-box {
+            border-radius: 16px;
+            padding: 12px;
+            background: #ffffff;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+            min-height: 260px;
+            border: 2px solid #f1f5f9;
+        }
+        .floor-G { border-top: 6px solid #38bdf8; background: #f0f9ff; }
+        .floor-1 { border-top: 6px solid #34d399; background: #ecfdf5; }
+        .floor-2 { border-top: 6px solid #fbbf24; background: #fffbeb; }
+        .floor-3 { border-top: 6px solid #a78bfa; background: #f5f3ff; }
+
+        .floor-title {
+            font-weight: 800;
+            font-size: 15px;
+            margin-bottom: 10px;
+            color: #0f172a;
+            border-bottom: 2px solid rgba(0,0,0,0.06);
+            padding-bottom: 6px;
+            text-align: center;
+        }
+
+        .compact-item {
+            font-size: 12.5px;
+            padding: 6px 0;
+            border-bottom: 1px dashed #cbd5e1;
+            line-height: 1.4;
+        }
+        .loc-name { font-weight: 700; color: #1e293b; display: block; margin-bottom: 3px; }
+        .duty-tag { font-size: 11px; padding: 2px 7px; border-radius: 20px; display: inline-block; margin: 2px 0; font-weight: 600; }
+        .tag-arrived { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .tag-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
+        .no-duty { color: #f43f5e; font-size: 11px; font-style: italic; }
+
+        input, select { 
+            padding: 8px 12px; 
+            border-radius: 10px; 
+            border: 1.5px solid #bae6fd; 
+            font-size: 13px; 
+            outline: none;
+            transition: all 0.2s;
+            background: #ffffff;
+        }
+        input:focus, select:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+        }
+
+        button { 
+            padding: 8px 14px; 
+            border-radius: 10px; 
+            font-size: 12px; 
+            font-weight: bold; 
+            cursor: pointer; 
+            border: none;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        button:hover { transform: translateY(-1px); }
+
+        .btn-main { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; }
+        .btn-blue { background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: white; }
+        .btn-purple { background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%); color: white; }
+        .btn-warning { background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); color: white; }
+        .btn-danger { background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%); color: white; }
+        .btn-gray { background: #94a3b8; color: white; }
+
+        .grid-list { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); 
+            gap: 12px; 
+        }
+
+        .stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .stats-table th, .stats-table td { padding: 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        .stats-table th { background-color: #f0f9ff; color: #0369a1; font-weight: 800; }
+        
+        .coin-badge { 
+            background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%); 
+            color: #ffffff; 
+            padding: 4px 10px; 
+            border-radius: 20px; 
+            font-weight: 800; 
+            font-size: 12px; 
+            box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+            display: inline-block;
+        }
+        
+        .new-coin-badge { 
+            background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%); 
+            color: #ffffff; 
+            padding: 4px 10px; 
+            border-radius: 20px; 
+            font-weight: 800; 
+            font-size: 12px; 
+            box-shadow: 0 2px 6px rgba(56, 189, 248, 0.3);
+            display: inline-block;
+        }
+        
+        .type-badge { padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: bold; }
+        .badge-regular { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+        .badge-trainee { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-banner">
+        <span class="sync-status" id="syncStatus">☁️ 連線中...</span>
+        <span class="header-title-line1">⚡ 才俊學校 ⚡</span>
+        <span class="header-title-line2">🛡️ 風紀當值管理系統 🛡️</span>
+    </div>
+    
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('view')">👀 檢視模式</button>
+        <button class="tab-btn" onclick="switchTab('select')">✋ 自選當值模式 🔒</button>
+        <button class="tab-btn" onclick="switchTab('captain')">📋 風紀隊長模式 🔒</button>
+        <button class="tab-btn" onclick="switchTab('teacher')">⚙️ 老師模式 🔒</button>
+    </div>
+
+    <!-- 1. 檢視模式 -->
+    <div id="view" class="panel active">
+        <div style="margin-bottom: 12px; font-size: 13px; color: #0369a1; background: #f0f9ff; padding: 8px 14px; border-radius: 12px; border: 1px solid #bae6fd;">
+            <strong>🏖️ 今天輪休風紀：</strong><span id="viewRestList">無</span>
+        </div>
+        <div id="compactViewContent" class="view-grid-4cols"></div>
+    </div>
+
+    <!-- 2. 自選當值模式 -->
+    <div id="select" class="panel">
+        <div id="selectAuth" class="pwd-card">
+            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入學生密碼</h3>
+            <input type="password" id="pwdSelect" placeholder="密碼">
+            <button class="btn-blue" onclick="unlock('select', 'pwdSelect')">登入</button>
+        </div>
+        <div id="selectContent" style="display:none;">
+            <div class="card" style="background: #f0f9ff;">
+                <label><strong>👤 請選擇你的名字：</strong></label>
+                <select id="studentSelect" onchange="renderSelect()"><option value="">-- 請選擇 --</option></select>
+            </div>
+
+            <div id="studentProgressCard" class="card" style="display:none; background: #ffffff; border: 1.5px solid #38bdf8;"></div>
+
+            <div class="card" style="background: #fffbeb; border-color: #fde047;">
+                <span style="font-size: 13px;">🏖️ 申請輪休（每日上限 2 名，目前：<strong id="restQuotaText">0/2</strong>）：</span>
+                <span id="restBtnContainer"></span>
+            </div>
+            <h3 style="color:#0369a1;">📍 選擇當值崗位</h3>
+            <div id="selectionList" class="grid-list"></div>
+        </div>
+    </div>
+
+    <!-- 3. 風紀隊長模式 -->
+    <div id="captain" class="panel">
+        <div id="captainAuth" class="pwd-card">
+            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入隊長密碼</h3>
+            <input type="password" id="pwdCaptain" placeholder="密碼">
+            <button class="btn-blue" onclick="unlock('captain', 'pwdCaptain')">登入</button>
+        </div>
+        <div id="captainContent" style="display:none;">
+            <div style="margin-bottom: 12px; font-size: 13px; background: #f0f9ff; padding: 8px 14px; border-radius: 12px; border: 1px solid #bae6fd;">
+                <strong>🏖️ 今天輪休風紀：</strong><span id="captainRestList">無</span>
+            </div>
+            <div id="captainList" class="grid-list"></div>
+        </div>
+    </div>
+
+    <!-- 4. 老師模式 -->
+    <div id="teacher" class="panel">
+        <div id="teacherAuth" class="pwd-card">
+            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入老師密碼</h3>
+            <input type="password" id="pwdTeacher" placeholder="密碼">
+            <button class="btn-blue" onclick="unlock('teacher', 'pwdTeacher')">登入</button>
+        </div>
+        <div id="teacherContent" style="display:none;">
+            
+            <button class="collapsible-header" onclick="toggleCollapsible('secPasswords')">
+                <span>🔑 修改系統密碼</span> <span id="arrow-secPasswords">▼</span>
+            </button>
+            <div id="secPasswords" class="collapsible-content open">
+                <div class="card">
+                    <div style="display:flex; flex-direction:column; gap:12px; max-width:400px;">
+                        <div>
+                            <label style="font-size:13px; font-weight:bold; color:#0369a1;">自選當值模式密碼：</label>
+                            <div style="display:flex; gap:8px; margin-top:4px;">
+                                <input type="password" id="newPwdSelect" placeholder="輸入新密碼" style="flex:1;">
+                                <button class="btn-blue" onclick="updatePassword('select', 'newPwdSelect')">更新密碼</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:13px; font-weight:bold; color:#0369a1;">風紀隊長模式密碼：</label>
+                            <div style="display:flex; gap:8px; margin-top:4px;">
+                                <input type="password" id="newPwdCaptain" placeholder="輸入新密碼" style="flex:1;">
+                                <button class="btn-blue" onclick="updatePassword('captain', 'newPwdCaptain')">更新密碼</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:13px; font-weight:bold; color:#0369a1;">老師模式密碼：</label>
+                            <div style="display:flex; gap:8px; margin-top:4px;">
+                                <input type="password" id="newPwdTeacher" placeholder="輸入新密碼" style="flex:1;">
+                                <button class="btn-blue" onclick="updatePassword('teacher', 'newPwdTeacher')">更新密碼</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <button class="collapsible-header" onclick="toggleCollapsible('secStats')">
+                <span>🏆 學生當值次數統計及獎賞</span> <span id="arrow-secStats">▼</span>
+            </button>
+            <div id="secStats" class="collapsible-content open">
+                <div class="card" style="padding:0; overflow:hidden; border-radius:14px;">
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>學生姓名</th>
+                                <th>身份</th>
+                                <th>總當值次數</th>
+                                <th>進度 (滿15次)</th>
+                                <th>已賺取CJ Coins總數</th>
+                                <th>最新賺取CJ Coins</th>
+                                <th>操作與獎賞派發</th>
+                            </tr>
+                        </thead>
+                        <tbody id="statsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <button class="collapsible-header" onclick="toggleCollapsible('secLocs')">
+                <span>📍 依樓層管理當值地點</span> <span id="arrow-secLocs">▼</span>
+            </button>
+            <div id="secLocs" class="collapsible-content open">
+                <div class="card">
+                    <h4 style="margin-top:0; color:#0369a1;">新增地點</h4>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 12px;">
+                        <select id="newLocFloor" style="width:auto;">
+                            <option value="地下">地下</option>
+                            <option value="一樓">一樓</option>
+                            <option value="二樓">二樓</option>
+                            <option value="三樓">三樓</option>
+                        </select>
+                        <input type="text" id="newLocName" placeholder="地點名稱">
+                        <button class="btn-main" onclick="addLocation()">+ 新增地點</button>
+                    </div>
+                    <div id="teacherFloorLocations"></div>
+                </div>
+            </div>
+
+            <button class="collapsible-header" onclick="toggleCollapsible('secStudents')">
+                <span>👥 新增風紀 / 新增見習風紀</span> <span id="arrow-secStudents">▼</span>
+            </button>
+            <div id="secStudents" class="collapsible-content open">
+                <div class="card">
+                    <div style="display:flex; gap:8px; margin-bottom: 12px; flex-wrap:wrap;">
+                        <input type="text" id="newStudentName" placeholder="輸入學生名字">
+                        <button class="btn-blue" onclick="addStudent('regular')">+ 新增風紀</button>
+                        <button class="btn-purple" onclick="addStudent('trainee')">+ 新增見習風紀</button>
+                    </div>
+                    <div id="studentTags"></div>
+                </div>
+            </div>
+
+            <button class="collapsible-header" onclick="toggleCollapsible('secBackup')">
+                <span>☁️ 雲端資料數據重置</span> <span id="arrow-secBackup">▼</span>
+            </button>
+            <div id="secBackup" class="collapsible-content open">
+                <div class="card" style="background: #fff1f2; border: 1.5px dashed #fda4af;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-size:12px; color:#f43f5e; font-weight:bold;">⚠️ 重置提醒：將會重置雲端資料庫至預設狀態</span>
+                        <button class="btn-danger" onclick="resetToDefaultData()">🔄 重置雲端數據</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAvR-sPpN3KrCAJm1ASmzCZiXvg0EpXjwY",
+        authDomain: "schoolprefect-5f4bd.firebaseapp.com",
+        databaseURL: "https://schoolprefect-5f4bd-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "schoolprefect-5f4bd",
+        storageBucket: "schoolprefect-5f4bd.firebasestorage.app",
+        messagingSenderId: "832762316043",
+        appId: "1:832762316043:web:d6079e182f00c97f6f8e0e",
+        measurementId: "G-8J1Y46Y61Y"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dbRef = ref(db, 'prefect_system');
+
+    const defaultData = {
+        passwords: {
+            select: "1234",
+            captain: "5678",
+            teacher: "9999"
+        },
+        students: [
+            "S1A梁梓晴", "S2A李沁愉", "S2A卓賀峻", "S2B羅梓熙",
+            "S4何東添", "S4孫嘉諾", "S5梁焯盈", "S5吳卓瑋",
+            "S5吳卓瑩", "S5何啟銘", "S5莊禮謙", "S5李愷正",
+            "S6譚詩伶", "S6王靜雯", "S6李啟聰", "S2A劉柏謙"
+        ],
+        studentTypes: {
+            "S1A梁梓晴": "regular",
+            "S2A李沁愉": "regular",
+            "S2A卓賀峻": "regular",
+            "S2B羅梓熙": "regular",
+            "S4何東添": "regular",
+            "S4孫嘉諾": "regular",
+            "S5梁焯盈": "regular",
+            "S5吳卓瑋": "regular",
+            "S5吳卓瑩": "regular",
+            "S5何啟銘": "regular",
+            "S5莊禮謙": "regular",
+            "S5李愷正": "regular",
+            "S6譚詩伶": "regular",
+            "S6王靜雯": "regular",
+            "S6李啟聰": "regular",
+            "S2A劉柏謙": "trainee"
+        },
+        locations: [
+            { id: 1, floor: "地下", name: "禮堂(ETZone)", active: true },
+            { id: 2, floor: "地下", name: "才俊小舞台", active: true },
+            { id: 3, floor: "地下", name: "才俊Fun店", active: true },
+            { id: 4, floor: "地下", name: "格仔舖", active: true },
+            { id: 5, floor: "地下", name: "STEAM房", active: true },
+            { id: 6, floor: "地下", name: "才俊士多(星期五開放)", active: new Date().getDay() === 5 },
+            { id: 7, floor: "一樓", name: "一樓舊翼走廊", active: true },
+            { id: 8, floor: "一樓", name: "102(自學區)", active: true },
+            { id: 9, floor: "一樓", name: "103(兒歌放送)", active: true },
+            { id: 10, floor: "一樓", name: "104(初階桌遊)", active: true },
+            { id: 11, floor: "一樓", name: "122(MeTimeZone)", active: true },
+            { id: 12, floor: "一樓", name: "圖書館", active: true },
+            { id: 13, floor: "二樓", name: "211(模型區)", active: true },
+            { id: 14, floor: "二樓", name: "視藝室(高階桌遊)", active: true },
+            { id: 15, floor: "二樓", name: "音樂室(電影區)", active: true },
+            { id: 16, floor: "三樓", name: "310(電競區)", active: true },
+            { id: 17, floor: "三樓", name: "家政室(才俊茶室)", active: true }
+        ],
+        duties: {}, 
+        resting: [], 
+        attendance: {}, 
+        stats: {
+            "S1A梁梓晴": 0, "S2A李沁愉": 0, "S2A卓賀峻": 0, "S2B羅梓熙": 0,
+            "S4何東添": 0, "S4孫嘉諾": 0, "S5梁焯盈": 0, "S5吳卓瑋": 0,
+            "S5吳卓瑩": 0, "S5何啟銘": 0, "S5莊禮謙": 0, "S5李愷正": 0,
+            "S6譚詩伶": 0, "S6王靜雯": 0, "S6李啟聰": 0, "S2A劉柏謙": 0
+        },
+        issuedCoins: {
+            "S1A梁梓晴": 0, "S2A李沁愉": 0, "S2A卓賀峻": 0, "S2B羅梓熙": 0,
+            "S4何東添": 0, "S4孫嘉諾": 0, "S5梁焯盈": 0, "S5吳卓瑋": 0,
+            "S5吳卓瑩": 0, "S5何啟銘": 0, "S5莊禮謙": 0, "S5李愷正": 0,
+            "S6譚詩伶": 0, "S6王靜雯": 0, "S6李啟聰": 0, "S2A劉柏謙": 0
+        }
+    };
+
+    let unlockedState = { select: false, captain: false, teacher: false };
+    let appData = defaultData;
+
+    // 監聽 Firebase 雲端資料變更 (即時同步 + 重新整理自動載入)
+    onValue(dbRef, (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+            appData = val;
+            if (!appData.passwords) appData.passwords = { select: '1234', captain: '5678', teacher: '9999' };
+            if (!appData.studentTypes) appData.studentTypes = {};
+            if (!appData.issuedCoins) appData.issuedCoins = {};
+            if (!appData.students) appData.students = [];
+            if (!appData.locations) appData.locations = [];
+            if (!appData.resting) appData.resting = [];
+            if (!appData.duties) appData.duties = {};
+            if (!appData.attendance) appData.attendance = {};
+            if (!appData.stats) appData.stats = {};
+        } else {
+            saveData(); 
+        }
+        document.getElementById('syncStatus').innerText = '🟢 雲端儲存同步正常';
+        renderAll();
+    }, (error) => {
+        document.getElementById('syncStatus').innerText = '🔴 雲端同步失敗';
+    });
+
+    // 儲存資料至 Firebase Realtime Database
+    function saveData() {
+        document.getElementById('syncStatus').innerText = '☁️ 正在保存至雲端...';
+        set(dbRef, appData);
+    }
+
+    // 將內部函式掛載至全局 window，以供 HTML 按鈕 events 正常呼叫
+    window.unlock = function(mode, pwdInputId) {
+        const val = document.getElementById(pwdInputId).value;
+        const correctPwd = appData.passwords ? appData.passwords[mode] : (mode === 'select' ? '1234' : mode === 'captain' ? '5678' : '9999');
+        if (val === correctPwd) {
+            unlockedState[mode] = true;
+            document.getElementById(`${mode}Auth`).style.display = 'none';
+            document.getElementById(`${mode}Content`).style.display = 'block';
+            renderAll();
+        } else {
+            alert('密碼錯誤！');
+        }
+    };
+
+    window.updatePassword = function(mode, inputId) {
+        const newPwd = document.getElementById(inputId).value.trim();
+        if (!newPwd) {
+            alert("請輸入有效的密碼！");
+            return;
+        }
+        if (!appData.passwords) {
+            appData.passwords = { select: '1234', captain: '5678', teacher: '9999' };
+        }
+        appData.passwords[mode] = newPwd;
+        saveData();
+        document.getElementById(inputId).value = '';
+        alert("密碼已成功更新並同步至雲端！");
+    };
+
+    window.switchTab = function(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        if (event && event.target) {
+            event.target.classList.add('active');
+        }
+        document.getElementById(tabId).classList.add('active');
+        renderAll();
+    };
+
+    window.toggleCollapsible = function(id) {
+        const el = document.getElementById(id);
+        const arrow = document.getElementById(`arrow-${id}`);
+        if (el.classList.contains('open')) {
+            el.classList.remove('open');
+            arrow.innerText = '▲';
+        } else {
+            el.classList.add('open');
+            arrow.innerText = '▼';
+        }
+    };
+
+    function getStudentInfo(student) {
+        const total = appData.stats[student] || 0;
+        const type = appData.studentTypes[student] || 'regular';
+        const isTrainee = type === 'trainee';
+        const typeName = isTrainee ? '見習風紀' : '風紀';
+        const rate = isTrainee ? 5 : 10;
+        
+        const totalCoins = Math.floor(total / 15) * rate;
+        const issued = appData.issuedCoins[student] || 0;
+        const pendingCoins = Math.max(0, totalCoins - issued);
+        const currentProgress = total % 15;
+        
+        return { total, type, isTrainee, typeName, rate, totalCoins, issued, pendingCoins, currentProgress };
+    }
+
+    window.resetToDefaultData = function() {
+        if (confirm("⚠️ 警告：確定要將【雲端資料庫】重置回初始狀態嗎？此動作會同時影響所有設備！")) {
+            appData = JSON.parse(JSON.stringify(defaultData));
+            saveData();
+            alert("雲端數據已成功重置為最新名單與地點。");
+        }
+    };
+
+    window.addStudent = function(type) {
+        const nameInput = document.getElementById('newStudentName');
+        const name = nameInput.value.trim();
+        if(name) {
+            if (!appData.students.includes(name)) {
+                appData.students.push(name);
+            }
+            appData.studentTypes[name] = type;
+            if (appData.stats[name] === undefined) appData.stats[name] = 0;
+            if (appData.issuedCoins[name] === undefined) appData.issuedCoins[name] = 0;
+            nameInput.value = '';
+            saveData();
+        }
+    };
+
+    window.removeStudent = function(name) {
+        appData.students = appData.students.filter(s => s !== name);
+        appData.resting = appData.resting.filter(s => s !== name);
+        delete appData.stats[name];
+        delete appData.studentTypes[name];
+        delete appData.issuedCoins[name];
+        saveData();
+    };
+
+    window.changeStat = function(student, delta) {
+        appData.stats[student] = Math.max(0, (appData.stats[student] || 0) + delta);
+        saveData();
+    };
+
+    window.issueCoins = function(student) {
+        const info = getStudentInfo(student);
+        if (info.pendingCoins <= 0) {
+            alert(`【${student}】目前沒有最新賺取的 CJ Coins 需要發放。`);
+            return;
+        }
+        if (confirm(`確定要向【${student}】發放 ${info.pendingCoins} 個 CJ Coins 嗎？`)) {
+            appData.issuedCoins[student] = (appData.issuedCoins[student] || 0) + info.pendingCoins;
+            saveData();
+            alert(`已成功發放 ${info.pendingCoins} CJ Coins 給【${student}】！`);
+        }
+    };
+
+    window.addLocation = function() {
+        const floor = document.getElementById('newLocFloor').value;
+        const name = document.getElementById('newLocName').value.trim();
+        if(name) {
+            appData.locations.push({ id: Date.now(), floor, name, active: true });
+            document.getElementById('newLocName').value = '';
+            saveData();
+        }
+    };
+
+    window.renameLocation = function(id) {
+        const loc = appData.locations.find(l => l.id === id);
+        if (loc) {
+            const newName = prompt("請輸入新的地點名稱：", loc.name);
+            if (newName && newName.trim()) {
+                loc.name = newName.trim();
+                saveData();
+            }
+        }
+    };
+
+    window.toggleLocActive = function(id) {
+        const loc = appData.locations.find(l => l.id === id);
+        if(loc) { loc.active = !loc.active; saveData(); }
+    };
+
+    window.deleteLocation = function(id) {
+        if (confirm("確定要刪除此地點嗎？")) {
+            appData.locations = appData.locations.filter(l => l.id !== id);
+            delete appData.duties[id];
+            saveData();
+        }
+    };
+
+    function clearStudent(student) {
+        Object.keys(appData.duties).forEach(id => {
+            appData.duties[id] = (appData.duties[id] || []).filter(s => s !== student);
+        });
+        appData.resting = appData.resting.filter(s => s !== student);
+    }
+
+    window.joinDuty = function(locId) {
+        const student = document.getElementById('studentSelect').value;
+        if(!student) { alert('請先選擇你的名字！'); return; }
+        clearStudent(student);
+        if(!appData.duties[locId]) appData.duties[locId] = [];
+        appData.duties[locId].push(student);
+        saveData();
+    };
+
+    window.toggleRest = function() {
+        const student = document.getElementById('studentSelect').value;
+        if(!student) { alert('請先選擇你的名字！'); return; }
+
+        if (appData.resting.includes(student)) {
+            appData.resting = appData.resting.filter(s => s !== student);
+        } else {
+            if (appData.resting.length >= 2) { alert('今天輪休名額已滿！'); return; }
+            clearStudent(student);
+            appData.resting.push(student);
+        }
+        saveData();
+    };
+
+    window.toggleAttendance = function(student) {
+        appData.attendance[student] = !appData.attendance[student];
+        if (appData.attendance[student]) {
+            appData.stats[student] = (appData.stats[student] || 0) + 1;
+        } else {
+            appData.stats[student] = Math.max(0, (appData.stats[student] || 1) - 1);
+        }
+        saveData();
+    };
+
+    function renderAll() {
+        renderView();
+        if (unlockedState.select) window.renderSelect();
+        if (unlockedState.captain) renderCaptain();
+        if (unlockedState.teacher) renderTeacher();
+    }
+
+    function renderView() {
+        document.getElementById('viewRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
+
+        const floors = ["地下", "一樓", "二樓", "三樓"];
+        const floorClasses = { "地下": "floor-G", "一樓": "floor-1", "二樓": "floor-2", "三樓": "floor-3" };
+        
+        let html = '';
+        floors.forEach(fl => {
+            const locs = appData.locations.filter(l => l.floor === fl && l.active);
+            html += `<div class="floor-box ${floorClasses[fl]}"><div class="floor-title">🏢 ${fl}</div>`;
+            if (locs.length === 0) {
+                html += `<div style="font-size:12px; color:#94a3b8; text-align:center;">（今日無開放地點）</div>`;
+            } else {
+                locs.forEach(l => {
+                    const assigned = appData.duties[l.id] || [];
+                    let dutyText = assigned.length === 0 
+                        ? '<span class="no-duty">今天沒有風紀當值</span>' 
+                        : assigned.map(s => `
+                            <span class="duty-tag ${appData.attendance[s] ? 'tag-arrived' : 'tag-pending'}">
+                                ⭐️${s}(${appData.attendance[s] ? '已到' : '未到'})
+                            </span>
+                        `).join('');
+
+                    html += `<div class="compact-item"><span class="loc-name">📍 ${l.name}</span>${dutyText}</div>`;
+                });
+            }
+            html += `</div>`;
+        });
+        document.getElementById('compactViewContent').innerHTML = html;
+    }
+
+    window.renderSelect = function() {
+        const select = document.getElementById('studentSelect');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">-- 請選擇名字 --</option>' + 
+            appData.students.map(s => {
+                const info = getStudentInfo(s);
+                return `<option value="${s}" ${s === currentVal ? 'selected' : ''}>⭐️ ${s} (${info.typeName})</option>`;
+            }).join('');
+
+        const progressCard = document.getElementById('studentProgressCard');
+        if (currentVal) {
+            const info = getStudentInfo(currentVal);
+            const percent = Math.min(100, Math.round((info.currentProgress / 15) * 100));
+            const remaining = 15 - info.currentProgress;
+
+            progressCard.style.display = 'block';
+            progressCard.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                    <div>
+                        <span style="font-size:18px; font-weight:800; color:#0369a1;">⭐️ ${currentVal}</span>
+                        <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
+                    </div>
+                    <div>
+                        <span class="coin-badge">💰 已賺取 CJ Coins 總數：${info.totalCoins} Coins</span>
+                    </div>
+                </div>
+                <div style="font-size:13px; color:#334155; margin-bottom:10px;">
+                    累積當值總次數：<strong>${info.total}</strong> 次 
+                    ${info.pendingCoins > 0 ? `<span style="color:#0284c7; font-weight:800; margin-left:8px;">(🎁 待發放最新 Coins：${info.pendingCoins} 個)</span>` : ''}
+                    <br>
+                    獎勵進度：再當值 <strong>${remaining}</strong> 次可獲得 <strong>${info.rate} Coins</strong>
+                </div>
+                <div style="background:#e0f2fe; border-radius:10px; height:12px; overflow:hidden; width:100%;">
+                    <div style="background: linear-gradient(90deg, #38bdf8, #0284c7); width:${percent}%; height:100%; transition: width 0.3s;"></div>
+                </div>
+                <div style="font-size:11px; color:#64748b; text-align:right; margin-top:3px;">本輪進度：${info.currentProgress} / 15 次 (${percent}%)</div>
+            `;
+        } else {
+            progressCard.style.display = 'none';
+        }
+
+        document.getElementById('restQuotaText').innerText = `${appData.resting.length}/2`;
+        const restBtnContainer = document.getElementById('restBtnContainer');
+        const isResting = currentVal && appData.resting.includes(currentVal);
+        
+        if (isResting) {
+            restBtnContainer.innerHTML = `<button class="btn-warning" onclick="toggleRest()">取消輪休</button>`;
+        } else {
+            restBtnContainer.innerHTML = `<button class="${appData.resting.length >= 2 ? 'btn-gray' : 'btn-warning'}" onclick="toggleRest()" ${appData.resting.length >= 2 ? 'disabled' : ''}>申請輪休</button>`;
+        }
+
+        const activeLocs = appData.locations.filter(l => l.active);
+        document.getElementById('selectionList').innerHTML = activeLocs.map(l => {
+            const assigned = appData.duties[l.id] || [];
+            return `
+                <div class="card">
+                    <div style="font-weight:bold; margin-bottom:6px; color:#0f172a;">📍 [${l.floor}] ${l.name}</div>
+                    <div style="font-size:12px; color:#475569; margin-bottom:10px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
+                    <button class="btn-main" onclick="joinDuty(${l.id})">選擇此崗位</button>
+                </div>
+            `;
+        }).join('');
+    };
+
+    function renderCaptain() {
+        document.getElementById('captainRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
+        const activeLocs = appData.locations.filter(l => l.active);
+        document.getElementById('captainList').innerHTML = activeLocs.map(l => {
+            const assigned = appData.duties[l.id] || [];
+            return `
+                <div class="card">
+                    <div style="font-weight:bold; margin-bottom:6px; color:#0f172a;">📍 [${l.floor}] ${l.name}</div>
+                    ${assigned.length === 0 ? '<div style="font-size:12px; color:#94a3b8;">無人選擇</div>' : assigned.map(s => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                            <span>⭐️ ${s}</span>
+                            <button class="${appData.attendance[s] ? 'btn-main' : 'btn-warning'}" onclick="toggleAttendance('${s}')">
+                                ${appData.attendance[s] ? '已到' : '點到'}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderTeacher() {
+        document.getElementById('statsTableBody').innerHTML = appData.students.map(s => {
+            const info = getStudentInfo(s);
+
+            return `
+                <tr>
+                    <td>⭐️ <strong>${s}</strong></td>
+                    <td><span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span></td>
+                    <td><strong>${info.total}</strong> 次</td>
+                    <td><strong style="color:#0284c7;">${info.currentProgress}</strong> / 15 次</td>
+                    <td><span class="coin-badge">💰 ${info.totalCoins} Coins</span></td>
+                    <td>
+                        <span class="new-coin-badge">
+                            🎁 +${info.pendingCoins} Coins
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <button class="btn-main" style="padding:4px 8px;" onclick="changeStat('${s}', 1)">+1</button>
+                            <button class="btn-danger" style="padding:4px 8px;" onclick="changeStat('${s}', -1)">-1</button>
+                            <button class="btn-blue" style="padding:4px 10px; ${info.pendingCoins === 0 ? 'opacity:0.5; cursor:not-allowed;' : ''}" 
+                                onclick="issueCoins('${s}')" ${info.pendingCoins === 0 ? 'disabled' : ''}>
+                                ✅ 已發放CJ Coins
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        const floors = ["地下", "一樓", "二樓", "三樓"];
+        let locHtml = '';
+        floors.forEach(fl => {
+            const locs = appData.locations.filter(l => l.floor === fl);
+            locHtml += `<h5 style="margin:12px 0 6px 0; color:#0369a1;">🏢 ${fl}</h5>`;
+            if(locs.length === 0) locHtml += `<div style="font-size:12px; color:#94a3b8;">尚無地點</div>`;
+            locs.forEach(l => {
+                locHtml += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:13px;">
+                        <span>📍 <strong>${l.name}</strong></span>
+                        <div style="display:flex; gap:6px;">
+                            <button class="btn-blue" style="padding:3px 8px;" onclick="renameLocation(${l.id})">修改名稱</button>
+                            <button class="${l.active ? 'btn-main' : 'btn-warning'}" style="padding:3px 8px;" onclick="toggleLocActive(${l.id})">${l.active ? '開放中' : '已關閉'}</button>
+                            <button class="btn-danger" style="padding:3px 8px;" onclick="deleteLocation(${l.id})">刪除</button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+        document.getElementById('teacherFloorLocations').innerHTML = locHtml;
+
+        document.getElementById('studentTags').innerHTML = appData.students.map(s => {
+            const info = getStudentInfo(s);
+            return `
+                <span style="display:inline-block; background:#f0f9ff; border:1px solid #bae6fd; padding:4px 10px; border-radius:20px; margin:3px; font-size:12px;">
+                    ⭐️ ${s} <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
+                    <b style="cursor:pointer;color:#f43f5e;margin-left:6px;" onclick="removeStudent('${s}')">×</b>
+                </span>
+            `;
+        }).join('');
+    }
+</script>
+
+</body>
+</html>
