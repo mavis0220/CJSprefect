@@ -715,6 +715,7 @@
         set(dbRef, appData);
     }
 
+    // 截取畫面 (支援手機直接儲存至相簿)
     window.takeScreenshot = function() {
         const captureArea = document.getElementById('viewCaptureArea');
         if (!captureArea) return;
@@ -723,13 +724,39 @@
             scale: 2,
             useCORS: true,
             backgroundColor: "#ffffff"
-        }).then(canvas => {
-            const image = canvas.toDataURL("image/png");
-            const link = document.createElement('a');
+        }).then(async (canvas) => {
             const today = formatDateString(new Date());
-            link.download = `風紀當值名單_${today}.png`;
-            link.href = image;
-            link.click();
+            const fileName = `風紀當值名單_${today}.png`;
+
+            canvas.toBlob(async (blob) => {
+                if (!blob) {
+                    alert("生成圖片失敗，請再試一次。");
+                    return;
+                }
+                const file = new File([blob], fileName, { type: "image/png" });
+
+                // 1. 優先採用 Web Share API（手機端點擊後可直接選擇「儲存影像/圖片」至相簿）
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            files: [file],
+                            title: '風紀當值名單',
+                            text: `風紀當值名單_${today}`
+                        });
+                        return;
+                    } catch (err) {
+                        // 若使用者主動取消分享選單，直接返回
+                        if (err.name === 'AbortError') return;
+                    }
+                }
+
+                // 2. 電腦端或不支援 Web Share API 時的傳統下載機制
+                const image = canvas.toDataURL("image/png");
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = image;
+                link.click();
+            }, 'image/png');
         }).catch(err => {
             console.error("截圖失敗:", err);
             alert("截取畫面失敗，請再試一次。");
@@ -1009,7 +1036,6 @@
         const viewUniformEl = document.getElementById('viewUniformContent');
         const isPeriod = isUniformInspectionDay();
         
-        // 修訂重點：檢視模式清晰分開「一樓」、「二樓」、「三樓」獨立卡片顯示
         if (isPeriod && !appData.uniformCompleted) {
             const floors = ["一樓", "二樓", "三樓"];
             let uHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">';
