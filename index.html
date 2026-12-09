@@ -2,16 +2,11 @@
 <html lang="zh-HK">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
     <title>才俊學校 - 風紀當值管理系統 (雲端即時儲存版)</title>
-    <!-- 引入 html2canvas 畫面上傳/截圖函式庫 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
     <style>
-        * { 
-            box-sizing: border-box; 
-            font-family: 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif; 
-        }
+        * { box-sizing: border-box; font-family: 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif; }
         
         body { 
             background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 50%, #7dd3fc 100%);
@@ -20,12 +15,13 @@
             margin: 0; 
             padding: 12px; 
             color: #0f172a; 
+            -webkit-tap-highlight-color: transparent;
         }
         
         .container { 
             max-width: 1200px; 
             margin: 0 auto; 
-            background: rgba(255, 255, 255, 0.92);
+            background: rgba(255, 255, 255, 0.94);
             backdrop-filter: blur(12px);
             padding: 16px; 
             border-radius: 20px; 
@@ -106,6 +102,7 @@
             font-size: 13px;
             transition: all 0.2s ease; 
             box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+            touch-action: manipulation;
         }
 
         .tab-btn:hover {
@@ -133,21 +130,368 @@
             box-shadow: 0 3px 10px rgba(14, 165, 233, 0.04);
         }
 
+        /* 虛擬風紀證樣式 */
+        .prefect-id-card {
+            max-width: 480px;
+            margin: 0 auto 14px auto;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0284c7 100%);
+            color: #ffffff;
+            box-shadow: 0 12px 28px rgba(2, 132, 199, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+            overflow: hidden;
+            border: 2px solid #7dd3fc;
+            position: relative;
+        }
+
+        .prefect-id-card::before {
+            content: "";
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%);
+            pointer-events: none;
+        }
+
+        .id-card-header {
+            background: linear-gradient(90deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.04) 100%);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+            gap: 8px;
+        }
+
+        .id-card-school {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #e0f2fe;
+        }
+
+        .id-card-tag {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            font-size: 11px;
+            font-weight: 900;
+            padding: 3px 10px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+            white-space: nowrap;
+        }
+
+        .id-card-body {
+            padding: 14px 16px;
+        }
+
+        .id-card-profile {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .id-card-avatar {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #38bdf8 0%, #818cf8 100%);
+            border: 2px solid rgba(255, 255, 255, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+        }
+
+        .id-card-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .id-card-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 4px;
+        }
+
+        .id-card-name {
+            font-size: 19px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+        }
+
+        .id-card-role-pill {
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 8px;
+        }
+
+        .id-role-regular {
+            background: rgba(56, 189, 248, 0.25);
+            color: #bae6fd;
+            border: 1px solid #38bdf8;
+        }
+
+        .id-role-trainee {
+            background: rgba(251, 191, 36, 0.25);
+            color: #fde68a;
+            border: 1px solid #fbbf24;
+        }
+
+        .id-card-number {
+            font-size: 13px;
+            font-weight: 700;
+            color: #bae6fd;
+            letter-spacing: 0.5px;
+        }
+
+        .id-card-number span {
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: 900;
+            font-size: 14.5px;
+            color: #fde047;
+            background: rgba(15, 23, 42, 0.45);
+            padding: 2px 8px;
+            border-radius: 6px;
+            border: 1px solid rgba(253, 224, 71, 0.4);
+            margin-left: 4px;
+        }
+
+        .id-card-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .id-stat-box {
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .id-stat-label {
+            font-size: 11px;
+            color: #bae6fd;
+            margin-bottom: 2px;
+            font-weight: 600;
+        }
+
+        .id-stat-value {
+            font-size: 16.5px;
+            font-weight: 900;
+            color: #ffffff;
+        }
+
+        .id-stat-value.coin-val {
+            color: #fde047;
+        }
+
+        .id-card-progress-box {
+            background: rgba(15, 23, 42, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            padding: 10px 12px;
+        }
+
+        .id-progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11.5px;
+            color: #e0f2fe;
+            margin-bottom: 6px;
+            font-weight: 700;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .id-progress-track {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .id-progress-fill {
+            background: linear-gradient(90deg, #34d399 0%, #fde047 100%);
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.35s ease;
+        }
+
+        .id-progress-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #bae6fd;
+            margin-top: 5px;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* 檢視模式校服檢查列 */
+        .compact-uniform-bar {
+            background: #fdf4ff; 
+            border: 1.5px solid #f0abfc; 
+            padding: 8px 14px; 
+            margin-bottom: 8px; 
+            border-radius: 12px;
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between; 
+            gap: 12px; 
+            font-size: 13px;
+        }
+
+        .uniform-content-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12.5px;
+        }
+
+        /* 內建數字鍵盤卡片樣式 */
         .pwd-card {
-            max-width: 400px;
-            margin: 20px auto;
+            max-width: 340px;
+            margin: 16px auto;
             text-align: center;
             background: #f0f9ff;
-            border: 2px dashed #7dd3fc;
-            padding: 20px;
-            border-radius: 16px;
-            box-shadow: 0 4px 14px rgba(56, 189, 248, 0.12);
+            border: 2px solid #7dd3fc;
+            padding: 20px 18px;
+            border-radius: 20px;
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.14);
+        }
+
+        .keypad-display {
+            width: 100%;
+            height: 48px;
+            background: #ffffff;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            margin: 12px 0 14px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 8px;
+            color: #0369a1;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04);
+            user-select: none;
+        }
+
+        .keypad-display.placeholder {
+            font-size: 13px;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        .keypad-display.error-shake {
+            border-color: #f43f5e;
+            background: #fff1f2;
+            color: #e11d48;
+            animation: shake 0.3s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+
+        .keypad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .key-btn {
+            height: 54px;
+            font-size: 21px;
+            font-weight: 800;
+            border-radius: 14px;
+            border: 1.5px solid #bae6fd;
+            background: #ffffff;
+            color: #0f172a;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #bae6fd;
+            transition: all 0.1s ease;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            touch-action: manipulation;
+        }
+
+        .key-btn:hover {
+            background: #e0f2fe;
+        }
+
+        .key-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #bae6fd;
+            background: #bae6fd;
+        }
+
+        .key-btn.key-clear {
+            font-size: 14px;
+            background: #fff1f2;
+            color: #e11d48;
+            border-color: #fecdd3;
+            box-shadow: 0 3px 0 #fecdd3;
+        }
+        .key-btn.key-clear:hover { background: #ffe4e6; }
+
+        .key-btn.key-del {
+            font-size: 15px;
+            background: #fef3c7;
+            color: #b45309;
+            border-color: #fde68a;
+            box-shadow: 0 3px 0 #fde68a;
+        }
+        .key-btn.key-del:hover { background: #fde68a; }
+
+        .key-submit-btn {
+            width: 100%;
+            height: 48px;
+            font-size: 15px;
+            font-weight: 800;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .key-submit-btn:hover {
+            filter: brightness(1.05);
         }
 
         .collapsible-header {
             background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
             color: #0369a1;
-            padding: 10px 14px;
+            padding: 11px 14px;
             width: 100%;
             text-align: left;
             border: 1.5px solid #bae6fd;
@@ -160,14 +504,16 @@
             align-items: center;
             margin-bottom: 8px;
             transition: all 0.2s;
+            touch-action: manipulation;
         }
         .collapsible-header:hover { background: #bae6fd; color: #0284c7; }
         .collapsible-content { display: none; padding: 4px 0; }
         .collapsible-content.open { display: block; }
 
+        /* 檢視模式樓層網格（電腦4欄 -> 平板2欄 -> 手機1欄） */
         .view-grid-4cols {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            grid-template-columns: repeat(4, 1fr);
             gap: 10px;
             width: 100%;
         }
@@ -195,23 +541,58 @@
             text-align: center;
         }
 
+        /* 自選當值模式 - 樓層分類區塊 */
+        .select-floor-section {
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 14px;
+            border: 1.5px solid #e2e8f0;
+        }
+        .select-floor-section.floor-G { background: #f0f9ff; border-color: #bae6fd; }
+        .select-floor-section.floor-1 { background: #ecfdf5; border-color: #a7f3d0; }
+        .select-floor-section.floor-2 { background: #fffbeb; border-color: #fde68a; }
+        .select-floor-section.floor-3 { background: #f5f3ff; border-color: #ddd6fe; }
+
+        .select-floor-header {
+            font-size: 14px;
+            font-weight: 800;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 6px;
+            border-bottom: 1.5px solid rgba(0,0,0,0.06);
+        }
+        .floor-G .select-floor-header { color: #0369a1; }
+        .floor-1 .select-floor-header { color: #047857; }
+        .floor-2 .select-floor-header { color: #b45309; }
+        .floor-3 .select-floor-header { color: #6d28d9; }
+
+        .floor-count-pill {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.85);
+            font-weight: 700;
+        }
+
         .compact-item {
-            font-size: 12px;
-            padding: 4px 0;
+            font-size: 12.5px;
+            padding: 5px 0;
             border-bottom: 1px dashed #cbd5e1;
-            line-height: 1.35;
+            line-height: 1.4;
         }
         .loc-name { font-weight: 700; color: #1e293b; display: block; margin-bottom: 2px; }
-        .duty-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 12px; display: inline-block; margin: 1px 0; font-weight: 600; }
+        .duty-tag { font-size: 11px; padding: 2px 7px; border-radius: 12px; display: inline-block; margin: 1px 2px 1px 0; font-weight: 600; }
         .tag-arrived { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
         .tag-pending { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
         .no-duty { color: #f43f5e; font-size: 11px; font-style: italic; }
 
         input, select { 
-            padding: 7px 10px; 
+            padding: 8px 10px; 
             border-radius: 8px; 
             border: 1.5px solid #bae6fd; 
-            font-size: 12.5px; 
+            font-size: 13px; 
             outline: none;
             transition: all 0.2s;
             background: #ffffff;
@@ -222,14 +603,15 @@
         }
 
         button { 
-            padding: 7px 12px; 
+            padding: 8px 12px; 
             border-radius: 8px; 
-            font-size: 12px; 
+            font-size: 12.5px; 
             font-weight: bold; 
             cursor: pointer; 
             border: none;
             transition: all 0.2s;
             box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            touch-action: manipulation;
         }
         button:hover { transform: translateY(-1px); }
 
@@ -246,8 +628,14 @@
             gap: 10px; 
         }
 
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         .stats-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-        .stats-table th, .stats-table td { padding: 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        .stats-table th, .stats-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
         .stats-table th { background-color: #f0f9ff; color: #0369a1; font-weight: 800; }
         
         .coin-badge { 
@@ -275,7 +663,17 @@
         .type-badge { padding: 2px 6px; border-radius: 6px; font-size: 10.5px; font-weight: bold; }
         .badge-regular { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
         .badge-trainee { background: #fef3c7; color: #92400e; border: 1px solid #fde047; }
+        .id-pill {
+            background: #e2e8f0;
+            color: #334155;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-family: monospace;
+            font-weight: 700;
+        }
 
+        /* 日曆樣式 */
         .calendar-grid {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
@@ -287,19 +685,20 @@
             font-weight: bold;
             font-size: 12px;
             color: #0284c7;
-            padding: 4px 0;
+            padding: 5px 0;
             background: #e0f2fe;
             border-radius: 6px;
         }
         .calendar-day {
-            padding: 8px 4px;
+            padding: 10px 4px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
             background: #ffffff;
-            font-size: 12px;
+            font-size: 13px;
             cursor: pointer;
             transition: all 0.2s;
             position: relative;
+            touch-action: manipulation;
         }
         .calendar-day:hover {
             border-color: #38bdf8;
@@ -321,36 +720,122 @@
             border: 2px solid #0284c7;
         }
 
-        @media (max-width: 768px) {
-            body { padding: 6px; }
-            .container { padding: 10px; border-radius: 14px; }
-            .header-banner { padding: 10px 8px; }
-            .header-title-line1 { font-size: 18px; letter-spacing: 1px; }
-            .header-title-line2 { font-size: 14px; letter-spacing: 1px; }
-            .date-display { font-size: 11.5px; padding: 3px 10px; }
-            .sync-status { position: static; display: inline-block; margin-bottom: 4px; font-size: 9.5px; }
+        /* =========================================================
+           平板電腦版面優化 (Tablet: 601px ~ 960px)
+           ========================================================= */
+        @media (max-width: 960px) {
+            .view-grid-4cols {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .floor-box {
+                min-height: 160px;
+            }
+            .compact-uniform-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+        }
 
-            .nav-tabs { gap: 6px; justify-content: space-between; }
-            .tab-btn { flex: 1 1 calc(50% - 6px); text-align: center; padding: 8px 4px; font-size: 12px; }
-
-            .view-grid-4cols, .grid-list {
+        /* =========================================================
+           手機版面優化 (Mobile: <= 600px)
+           ========================================================= */
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+            .container {
+                padding: 12px;
+                border-radius: 16px;
+            }
+            .header-banner {
+                padding: 12px 10px;
+            }
+            .sync-status {
+                position: static;
+                display: inline-block;
+                margin-bottom: 6px;
+            }
+            .header-title-line1 {
+                font-size: 19px;
+                letter-spacing: 1.5px;
+            }
+            .header-title-line2 {
+                font-size: 14.5px;
+                letter-spacing: 1px;
+            }
+            .date-display {
+                font-size: 12px;
+                padding: 4px 12px;
+            }
+            /* 手機版分頁按鈕 2x2 整齊排列 */
+            .nav-tabs {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+            .tab-btn {
+                width: 100%;
+                text-align: center;
+                padding: 9px 8px;
+                font-size: 12.5px;
+                border-radius: 12px;
+            }
+            /* 檢視模式改為單欄大卡片，閱讀與截圖更清晰 */
+            .view-grid-4cols {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .floor-box {
+                min-height: auto;
+                padding: 10px 12px;
+            }
+            .grid-list {
                 grid-template-columns: 1fr;
             }
-
-            input, select, button {
-                font-size: 13px;
-                min-height: 38px;
+            /* 防止 iOS Safari 點擊輸入框自動放大畫面 */
+            input, select {
+                font-size: 16px !important;
+                padding: 9px 10px;
             }
-
-            .pwd-card {
-                padding: 16px 12px;
-                margin: 10px auto;
+            #studentSelect {
                 width: 100%;
+                margin-top: 6px;
             }
-
-            .calendar-grid { gap: 3px; }
-            .calendar-day { padding: 6px 2px; font-size: 11px; }
-            .stats-table th, .stats-table td { padding: 6px 4px; font-size: 11px; }
+            .teacher-input-row {
+                flex-direction: column;
+                align-items: stretch !important;
+            }
+            .teacher-input-row input,
+            .teacher-input-row select {
+                width: 100% !important;
+            }
+            .id-card-stats-grid {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+            .id-card-profile {
+                gap: 10px;
+            }
+            .id-card-avatar {
+                width: 48px;
+                height: 48px;
+                font-size: 22px;
+            }
+            .id-card-name {
+                font-size: 17px;
+            }
+            .calendar-day {
+                padding: 9px 2px;
+                font-size: 12px;
+            }
+            .pwd-card {
+                padding: 16px 14px;
+                max-width: 100%;
+            }
+            .key-btn {
+                height: 50px;
+            }
         }
     </style>
 </head>
@@ -365,50 +850,47 @@
     </div>
     
     <div class="nav-tabs">
-        <button class="tab-btn active" onclick="switchTab('view')">👀 檢視模式</button>
-        <button class="tab-btn" onclick="switchTab('select')">✋ 自選當值模式 🔒</button>
-        <button class="tab-btn" onclick="switchTab('captain')">📋 風紀隊長模式 🔒</button>
-        <button class="tab-btn" onclick="switchTab('teacher')">⚙️ 老師模式 🔒</button>
+        <button class="tab-btn active" onclick="switchTab('view', this)">👀 檢視模式</button>
+        <button class="tab-btn" onclick="switchTab('select', this)">✋ 自選當值模式 🔒</button>
+        <button class="tab-btn" onclick="switchTab('captain', this)">📋 風紀隊長模式 🔒</button>
+        <button class="tab-btn" onclick="switchTab('teacher', this)">⚙️ 老師模式 🔒</button>
     </div>
 
-    <!-- 1. 檢視模式 -->
+    <!-- 1. 檢視模式（無需顯示風紀編號，只顯示風紀姓名） -->
     <div id="view" class="panel active">
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 10px;">
-            <button class="btn-purple" onclick="takeScreenshot()" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px;">
-                📸 截取畫面 (下載圖片)
-            </button>
+        <div class="compact-uniform-bar">
+            <span style="font-weight: bold; color: #86198f; white-space: nowrap; font-size: 13px;">👔 本月校服儀容檢查：</span>
+            <div id="viewUniformContent" class="uniform-content-wrap"></div>
         </div>
 
-        <div id="viewCaptureArea" style="padding: 12px; background: #ffffff; border-radius: 16px;">
-            <div class="header-banner" style="margin-bottom: 10px;">
-                <span class="header-title-line1">⚡ 才俊學校 ⚡</span>
-                <span class="header-title-line2">🛡️ 風紀當值管理系統 🛡️</span>
-                <div class="date-display" id="captureDateDisplay">📅 載入日期中...</div>
-            </div>
-
-            <!-- 校服儀容檢查獨立欄位：清晰分開「一樓」、「二樓」、「三樓」 -->
-            <div style="background: #fdf4ff; border: 1.5px solid #f0abfc; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; box-shadow: 0 2px 8px rgba(240, 171, 252, 0.15);">
-                <div style="font-weight: 800; color: #86198f; font-size: 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
-                    <span>👔 校服儀容檢查當值</span>
-                </div>
-                <div id="viewUniformContent"></div>
-            </div>
-
-            <div style="margin-bottom: 12px; font-size: 12.5px; color: #0369a1; background: #f0f9ff; padding: 8px 14px; border-radius: 10px; border: 1px solid #bae6fd;">
-                <strong>🏖️ 今天輪休風紀：</strong><span id="viewRestList">無</span>
-            </div>
-            
-            <div id="compactViewContent" class="view-grid-4cols"></div>
+        <div style="margin-bottom: 8px; font-size: 12.5px; color: #0369a1; background: #f0f9ff; padding: 8px 12px; border-radius: 10px; border: 1px solid #bae6fd;">
+            <strong>🏖️ 今天輪休風紀：</strong><span id="viewRestList">無</span>
         </div>
+        <div id="compactViewContent" class="view-grid-4cols"></div>
     </div>
 
     <!-- 2. 自選當值模式 -->
     <div id="select" class="panel">
         <div id="selectAuth" class="pwd-card">
-            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入學生密碼</h3>
-            <input type="password" id="pwdSelect" placeholder="密碼">
-            <button class="btn-blue" onclick="unlock('select', 'pwdSelect')">登入</button>
+            <h3 style="margin:0; color:#0369a1; font-size:16px;">🔒 請輸入學生數字密碼</h3>
+            <div id="displaySelect" class="keypad-display placeholder">請按下方數字鍵輸入</div>
+            <div class="keypad-grid">
+                <button type="button" class="key-btn" onclick="pressDigit('select', '1')">1</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '2')">2</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '3')">3</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '4')">4</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '5')">5</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '6')">6</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '7')">7</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '8')">8</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '9')">9</button>
+                <button type="button" class="key-btn key-clear" onclick="clearDigits('select')">清除</button>
+                <button type="button" class="key-btn" onclick="pressDigit('select', '0')">0</button>
+                <button type="button" class="key-btn key-del" onclick="deleteDigit('select')">⌫ 退格</button>
+            </div>
+            <button type="button" class="key-submit-btn" onclick="unlock('select')">🔓 確認登入</button>
         </div>
+
         <div id="selectContent" style="display:none;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
                 <span style="font-size: 13.5px; font-weight: bold; color: #0369a1;">✍️ 請選擇名字進行當值登記：</span>
@@ -416,34 +898,52 @@
             </div>
 
             <div class="card" style="background: #f0f9ff;">
-                <label><strong>👤 請選擇你的名字：</strong></label>
+                <label for="studentSelect"><strong>👤 請選擇你的名字：</strong></label>
                 <select id="studentSelect" onchange="renderSelect()"><option value="">-- 請選擇 --</option></select>
             </div>
 
-            <div id="studentProgressCard" class="card" style="display:none; background: #ffffff; border: 1.5px solid #38bdf8;"></div>
+            <!-- 虛擬風紀證（選取名字後自動顯示） -->
+            <div id="studentProgressCard" style="display:none;"></div>
 
-            <div class="card" style="background: #fffbeb; border-color: #fde047;">
+            <div class="card" style="background: #fffbeb; border-color: #fde047; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
                 <span style="font-size: 13px;">🏖️ 申請輪休（每日上限 2 名，目前：<strong id="restQuotaText">0/2</strong>）：</span>
                 <span id="restBtnContainer"></span>
             </div>
 
+            <!-- 第一小息當值（校服儀容檢查） -->
             <div class="card" style="background: #fdf4ff; border: 1.5px solid #f0abfc;">
                 <h3 style="margin-top:0; color:#86198f; font-size:15px;">👔 第一小息當值（校服儀容檢查）</h3>
                 <div id="uniformSelectionArea"></div>
             </div>
 
-            <h3 style="color:#0369a1; margin-top:16px; font-size:15px;">📍 CJ Coins小息當值</h3>
-            <div id="selectionList" class="grid-list"></div>
+            <!-- CJ Coins小息當值（依地點樓層分類排序） -->
+            <h3 style="color:#0369a1; margin-top:16px; margin-bottom:10px; font-size:15px;">📍 CJ Coins小息當值（依樓層分類）</h3>
+            <div id="selectionList"></div>
         </div>
     </div>
 
     <!-- 3. 風紀隊長模式 -->
     <div id="captain" class="panel">
         <div id="captainAuth" class="pwd-card">
-            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入隊長密碼</h3>
-            <input type="password" id="pwdCaptain" placeholder="密碼">
-            <button class="btn-blue" onclick="unlock('captain', 'pwdCaptain')">登入</button>
+            <h3 style="margin:0; color:#0369a1; font-size:16px;">🔒 請輸入隊長數字密碼</h3>
+            <div id="displayCaptain" class="keypad-display placeholder">請按下方數字鍵輸入</div>
+            <div class="keypad-grid">
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '1')">1</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '2')">2</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '3')">3</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '4')">4</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '5')">5</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '6')">6</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '7')">7</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '8')">8</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '9')">9</button>
+                <button type="button" class="key-btn key-clear" onclick="clearDigits('captain')">清除</button>
+                <button type="button" class="key-btn" onclick="pressDigit('captain', '0')">0</button>
+                <button type="button" class="key-btn key-del" onclick="deleteDigit('captain')">⌫ 退格</button>
+            </div>
+            <button type="button" class="key-submit-btn" onclick="unlock('captain')">🔓 確認登入</button>
         </div>
+
         <div id="captainContent" style="display:none;">
             <div class="card" style="background: #fdf4ff; border: 1.5px solid #f0abfc; margin-bottom: 12px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -455,7 +955,7 @@
                 <div id="captainUniformList"></div>
             </div>
 
-            <div style="margin-bottom: 10px; font-size: 12.5px; background: #f0f9ff; padding: 6px 12px; border-radius: 10px; border: 1px solid #bae6fd;">
+            <div style="margin-bottom: 10px; font-size: 12.5px; background: #f0f9ff; padding: 8px 12px; border-radius: 10px; border: 1px solid #bae6fd;">
                 <strong>🏖️ 今天輪休風紀：</strong><span id="captainRestList">無</span>
             </div>
             <h3 style="color:#0369a1; font-size:15px;">📍 CJ Coins小息當值點到</h3>
@@ -466,41 +966,61 @@
     <!-- 4. 老師模式 -->
     <div id="teacher" class="panel">
         <div id="teacherAuth" class="pwd-card">
-            <h3 style="margin-top:0; color:#0369a1;">🔒 請輸入老師密碼</h3>
-            <input type="password" id="pwdTeacher" placeholder="密碼">
-            <button class="btn-blue" onclick="unlock('teacher', 'pwdTeacher')">登入</button>
+            <h3 style="margin:0; color:#0369a1; font-size:16px;">🔒 請輸入老師數字密碼</h3>
+            <div id="displayTeacher" class="keypad-display placeholder">請按下方數字鍵輸入</div>
+            <div class="keypad-grid">
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '1')">1</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '2')">2</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '3')">3</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '4')">4</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '5')">5</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '6')">6</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '7')">7</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '8')">8</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '9')">9</button>
+                <button type="button" class="key-btn key-clear" onclick="clearDigits('teacher')">清除</button>
+                <button type="button" class="key-btn" onclick="pressDigit('teacher', '0')">0</button>
+                <button type="button" class="key-btn key-del" onclick="deleteDigit('teacher')">⌫ 退格</button>
+            </div>
+            <button type="button" class="key-submit-btn" onclick="unlock('teacher')">🔓 確認登入</button>
         </div>
+
         <div id="teacherContent" style="display:none;">
             
+            <!-- 順序 1：學生當值次數統計及獎勵 -->
             <button class="collapsible-header" onclick="toggleCollapsible('secStats')">
                 <span>🏆 學生當值次數統計及獎賞</span> <span id="arrow-secStats">▼</span>
             </button>
             <div id="secStats" class="collapsible-content open">
-                <div class="card" style="padding:0; overflow-x:auto; border-radius:12px;">
-                    <table class="stats-table">
-                        <thead>
-                            <tr>
-                                <th>學生姓名</th>
-                                <th>身份</th>
-                                <th>總當值次數</th>
-                                <th>進度 (滿15次)</th>
-                                <th>已賺取CJ Coins總數</th>
-                                <th>最新賺取CJ Coins</th>
-                                <th>操作與獎賞派發</th>
-                            </tr>
-                        </thead>
-                        <tbody id="statsTableBody"></tbody>
-                    </table>
+                <div class="card" style="padding:0; overflow:hidden; border-radius:12px;">
+                    <div class="table-responsive">
+                        <table class="stats-table">
+                            <thead>
+                                <tr>
+                                    <th>風紀編號</th>
+                                    <th>學生姓名</th>
+                                    <th>身份</th>
+                                    <th>總當值次數</th>
+                                    <th>進度 (滿15次)</th>
+                                    <th>已賺取CJ Coins總數</th>
+                                    <th>最新賺取CJ Coins</th>
+                                    <th>操作與獎賞派發</th>
+                                </tr>
+                            </thead>
+                            <tbody id="statsTableBody"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
 
+            <!-- 順序 2：當值地點 -->
             <button class="collapsible-header" onclick="toggleCollapsible('secLocs')">
                 <span>📍 依樓層管理當值地點</span> <span id="arrow-secLocs">▼</span>
             </button>
             <div id="secLocs" class="collapsible-content open">
                 <div class="card">
                     <h4 style="margin-top:0; color:#0369a1; font-size:14px;">新增地點</h4>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 10px;">
+                    <div class="teacher-input-row" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 10px;">
                         <select id="newLocFloor" style="width:auto;">
                             <option value="地下">地下</option>
                             <option value="一樓">一樓</option>
@@ -514,26 +1034,36 @@
                 </div>
             </div>
 
+            <!-- 順序 3：新增風紀 / 新增見習風紀（含風紀編號輸入與修改） -->
             <button class="collapsible-header" onclick="toggleCollapsible('secStudents')">
-                <span>👥 新增風紀 / 新增見習風紀</span> <span id="arrow-secStudents">▼</span>
+                <span>👥 新增風紀 / 新增見習風紀（管理風紀編號）</span> <span id="arrow-secStudents">▼</span>
             </button>
             <div id="secStudents" class="collapsible-content open">
                 <div class="card">
-                    <div style="display:flex; gap:8px; margin-bottom: 10px; flex-wrap:wrap;">
-                        <input type="text" id="newStudentName" placeholder="輸入學生名字">
-                        <button class="btn-blue" onclick="addStudent('regular')">+ 新增風紀</button>
-                        <button class="btn-purple" onclick="addStudent('trainee')">+ 新增見習風紀</button>
+                    <div class="teacher-input-row" style="display:flex; gap:8px; margin-bottom: 10px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="newStudentId" placeholder="風紀編號 (如: P01)" style="width:140px;">
+                        <input type="text" id="newStudentName" placeholder="輸入風紀姓名 (如: S1A陳大文)" style="width:200px;">
+                        <div style="display:flex; gap:8px;">
+                            <button class="btn-blue" onclick="addStudent('regular')">+ 新增風紀</button>
+                            <button class="btn-purple" onclick="addStudent('trainee')">+ 新增見習風紀</button>
+                        </div>
+                    </div>
+                    <div style="font-size:11.5px; color:#64748b; margin-bottom:8px;">
+                        💡 提示：點擊已有風紀標籤上的「✏️ 改編號」即可修改該風紀的編號。
                     </div>
                     <div id="studentTags"></div>
                 </div>
             </div>
 
+            <!-- 順序 4：校服儀容檢查日曆（自由點選日子） -->
             <button class="collapsible-header" onclick="toggleCollapsible('secUniformSchedule')">
-                <span>📅 校服儀容檢查日期設定（點選日曆）</span> <span id="arrow-secUniformSchedule">▼</span>
+                <span>📅 校服儀容檢查日期設定（自由點選日曆日子）</span> <span id="arrow-secUniformSchedule">▼</span>
             </button>
             <div id="secUniformSchedule" class="collapsible-content open">
                 <div class="card" style="background: #fdf4ff; border-color: #f0abfc;">
-                    <div style="font-size:12.5px; color:#475569; margin-bottom:12px;">點選以下日曆日期，即可開放或關閉該天的校服儀容檢查當值：</div>
+                    <div style="font-size:12.5px; color:#475569; margin-bottom:10px;">
+                        直接點選下方日曆中的日期以設定／取消「校服儀容檢查日」（紫色底色代表已設定）：
+                    </div>
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
                         <button class="btn-blue" onclick="changeCalendarMonth(-1)">◀ 上個月</button>
                         <strong id="calendarMonthLabel" style="font-size:14px; color:#86198f;"></strong>
@@ -543,30 +1073,32 @@
                 </div>
             </div>
 
+            <!-- 順序 5：修改系統數字密碼 -->
             <button class="collapsible-header" onclick="toggleCollapsible('secPasswords')">
-                <span>🔑 修改系統密碼</span> <span id="arrow-secPasswords">▼</span>
+                <span>🔑 修改系統數字密碼</span> <span id="arrow-secPasswords">▼</span>
             </button>
             <div id="secPasswords" class="collapsible-content open">
                 <div class="card">
+                    <div style="font-size:12px; color:#64748b; margin-bottom:10px;">※ 請設定純數字密碼（例如：1234），方便使用內建數字鍵盤輸入。</div>
                     <div style="display:flex; flex-direction:column; gap:10px; max-width:400px;">
                         <div>
                             <label style="font-size:12.5px; font-weight:bold; color:#0369a1;">自選當值模式密碼：</label>
                             <div style="display:flex; gap:8px; margin-top:4px;">
-                                <input type="password" id="newPwdSelect" placeholder="輸入新密碼" style="flex:1;">
+                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdSelect" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
                                 <button class="btn-blue" onclick="updatePassword('select', 'newPwdSelect')">更新密碼</button>
                             </div>
                         </div>
                         <div>
                             <label style="font-size:12.5px; font-weight:bold; color:#0369a1;">風紀隊長模式密碼：</label>
                             <div style="display:flex; gap:8px; margin-top:4px;">
-                                <input type="password" id="newPwdCaptain" placeholder="輸入新密碼" style="flex:1;">
+                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdCaptain" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
                                 <button class="btn-blue" onclick="updatePassword('captain', 'newPwdCaptain')">更新密碼</button>
                             </div>
                         </div>
                         <div>
                             <label style="font-size:12.5px; font-weight:bold; color:#0369a1;">老師模式密碼：</label>
                             <div style="display:flex; gap:8px; margin-top:4px;">
-                                <input type="password" id="newPwdTeacher" placeholder="輸入新密碼" style="flex:1;">
+                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdTeacher" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
                                 <button class="btn-blue" onclick="updatePassword('teacher', 'newPwdTeacher')">更新密碼</button>
                             </div>
                         </div>
@@ -609,6 +1141,12 @@
             "S5吳卓瑩", "S5何啟銘", "S5莊禮謙", "S5李愷正",
             "S6譚詩伶", "S6王靜雯", "S6李啟聰", "S2A劉柏謙"
         ],
+        studentIds: {
+            "S1A梁梓晴": "P01", "S2A李沁愉": "P02", "S2A卓賀峻": "P03", "S2B羅梓熙": "P04",
+            "S4何東添": "P05", "S4孫嘉諾": "P06", "S5梁焯盈": "P07", "S5吳卓瑋": "P08",
+            "S5吳卓瑩": "P09", "S5何啟銘": "P10", "S5莊禮謙": "P11", "S5李愷正": "P12",
+            "S6譚詩伶": "P13", "S6王靜雯": "P14", "S6李啟聰": "P15", "S2A劉柏謙": "T01"
+        },
         studentTypes: {
             "S1A梁梓晴": "regular", "S2A李沁愉": "regular", "S2A卓賀峻": "regular", "S2B羅梓熙": "regular",
             "S4何東添": "regular", "S4孫嘉諾": "regular", "S5梁焯盈": "regular", "S5吳卓瑋": "regular",
@@ -658,6 +1196,8 @@
     };
 
     let unlockedState = { select: false, captain: false, teacher: false };
+    let keypadBuffers = { select: '', captain: '', teacher: '' };
+    let activeTabId = 'view';
     let appData = defaultData;
     let calendarCurrentDate = new Date();
 
@@ -678,9 +1218,9 @@
     }
 
     function isUniformInspectionDay(d = new Date()) {
-        if (!appData.uniformSchedule) return false;
+        if (!appData.uniformSchedule || !appData.uniformSchedule.customDates) return false;
         const dateStr = formatDateString(d);
-        return (appData.uniformSchedule.customDates || []).includes(dateStr);
+        return appData.uniformSchedule.customDates.includes(dateStr);
     }
 
     onValue(dbRef, (snapshot) => {
@@ -689,6 +1229,7 @@
             appData = val;
             if (!appData.passwords) appData.passwords = { select: '1234', captain: '5678', teacher: '9999' };
             if (!appData.studentTypes) appData.studentTypes = {};
+            if (!appData.studentIds) appData.studentIds = {};
             if (!appData.issuedCoins) appData.issuedCoins = {};
             if (!appData.students) appData.students = [];
             if (!appData.locations) appData.locations = [];
@@ -715,71 +1256,85 @@
         set(dbRef, appData);
     }
 
-    // 截取畫面 (支援手機直接儲存至相簿)
-    window.takeScreenshot = function() {
-        const captureArea = document.getElementById('viewCaptureArea');
-        if (!captureArea) return;
+    // --- 內建數字鍵盤操作邏輯 ---
+    function updateKeypadDisplay(mode, isError = false) {
+        const capMode = mode.charAt(0).toUpperCase() + mode.slice(1);
+        const displayEl = document.getElementById(`display${capMode}`);
+        if (!displayEl) return;
 
-        html2canvas(captureArea, {
-            scale: 2,
-            useCORS: true,
-            backgroundColor: "#ffffff"
-        }).then(async (canvas) => {
-            const today = formatDateString(new Date());
-            const fileName = `風紀當值名單_${today}.png`;
+        displayEl.classList.remove('error-shake');
+        if (isError) {
+            void displayEl.offsetWidth;
+            displayEl.classList.add('error-shake');
+            displayEl.classList.add('placeholder');
+            displayEl.innerText = '❌ 密碼錯誤，請重試';
+            return;
+        }
 
-            canvas.toBlob(async (blob) => {
-                if (!blob) {
-                    alert("生成圖片失敗，請再試一次。");
-                    return;
-                }
-                const file = new File([blob], fileName, { type: "image/png" });
+        const val = keypadBuffers[mode] || '';
+        if (val.length === 0) {
+            displayEl.classList.add('placeholder');
+            displayEl.innerText = '請按下方數字鍵輸入';
+        } else {
+            displayEl.classList.remove('placeholder');
+            displayEl.innerText = '●'.repeat(val.length);
+        }
+    }
 
-                // 1. 優先採用 Web Share API（手機端點擊後可直接選擇「儲存影像/圖片」至相簿）
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            files: [file],
-                            title: '風紀當值名單',
-                            text: `風紀當值名單_${today}`
-                        });
-                        return;
-                    } catch (err) {
-                        // 若使用者主動取消分享選單，直接返回
-                        if (err.name === 'AbortError') return;
-                    }
-                }
-
-                // 2. 電腦端或不支援 Web Share API 時的傳統下載機制
-                const image = canvas.toDataURL("image/png");
-                const link = document.createElement('a');
-                link.download = fileName;
-                link.href = image;
-                link.click();
-            }, 'image/png');
-        }).catch(err => {
-            console.error("截圖失敗:", err);
-            alert("截取畫面失敗，請再試一次。");
-        });
+    window.pressDigit = function(mode, digit) {
+        if (keypadBuffers[mode].length >= 12) return;
+        keypadBuffers[mode] += digit;
+        updateKeypadDisplay(mode);
     };
 
-    window.unlock = function(mode, pwdInputId) {
-        const val = document.getElementById(pwdInputId).value;
-        const correctPwd = appData.passwords ? appData.passwords[mode] : (mode === 'select' ? '1234' : mode === 'captain' ? '5678' : '9999');
+    window.deleteDigit = function(mode) {
+        keypadBuffers[mode] = keypadBuffers[mode].slice(0, -1);
+        updateKeypadDisplay(mode);
+    };
+
+    window.clearDigits = function(mode) {
+        keypadBuffers[mode] = '';
+        updateKeypadDisplay(mode);
+    };
+
+    window.unlock = function(mode) {
+        const val = keypadBuffers[mode];
+        const correctPwd = String(appData.passwords ? appData.passwords[mode] : (mode === 'select' ? '1234' : mode === 'captain' ? '5678' : '9999'));
         if (val === correctPwd) {
             unlockedState[mode] = true;
+            keypadBuffers[mode] = '';
+            updateKeypadDisplay(mode);
             document.getElementById(`${mode}Auth`).style.display = 'none';
             document.getElementById(`${mode}Content`).style.display = 'block';
             renderAll();
         } else {
-            alert('密碼錯誤！');
+            keypadBuffers[mode] = '';
+            updateKeypadDisplay(mode, true);
         }
     };
 
+    document.addEventListener('keydown', (e) => {
+        if (['select', 'captain', 'teacher'].includes(activeTabId) && !unlockedState[activeTabId]) {
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                window.pressDigit(activeTabId, e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                window.deleteDigit(activeTabId);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                window.clearDigits(activeTabId);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                window.unlock(activeTabId);
+            }
+        }
+    });
+
     window.updatePassword = function(mode, inputId) {
         const newPwd = document.getElementById(inputId).value.trim();
-        if (!newPwd) {
-            alert("請輸入有效的密碼！");
+        if (!newPwd || !/^\d+$/.test(newPwd)) {
+            alert("請輸入有效的純數字密碼（0-9）！");
             return;
         }
         if (!appData.passwords) {
@@ -788,14 +1343,15 @@
         appData.passwords[mode] = newPwd;
         saveData();
         document.getElementById(inputId).value = '';
-        alert("密碼已成功更新並同步至雲端！");
+        alert("數字密碼已成功更新並同步至雲端！");
     };
 
-    window.switchTab = function(tabId) {
+    window.switchTab = function(tabId, btnEl) {
+        activeTabId = tabId;
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-        if (window.event && window.event.target) {
-            window.event.target.classList.add('active');
+        if (btnEl) {
+            btnEl.classList.add('active');
         }
         document.getElementById(tabId).classList.add('active');
         renderAll();
@@ -816,6 +1372,7 @@
     function getStudentInfo(student) {
         const total = appData.stats[student] || 0;
         const type = appData.studentTypes[student] || 'regular';
+        const prefectId = (appData.studentIds && appData.studentIds[student]) ? appData.studentIds[student] : '未設定';
         const isTrainee = type === 'trainee';
         const typeName = isTrainee ? '見習風紀' : '風紀';
         const rate = isTrainee ? 5 : 10;
@@ -825,7 +1382,7 @@
         const pendingCoins = Math.max(0, totalCoins - issued);
         const currentProgress = total % 15;
         
-        return { total, type, isTrainee, typeName, rate, totalCoins, issued, pendingCoins, currentProgress };
+        return { prefectId, total, type, isTrainee, typeName, rate, totalCoins, issued, pendingCoins, currentProgress };
     }
 
     window.resetTodayDuty = function() {
@@ -841,25 +1398,56 @@
     };
 
     window.addStudent = function(type) {
+        const idInput = document.getElementById('newStudentId');
         const nameInput = document.getElementById('newStudentName');
+        const prefectId = idInput.value.trim();
         const name = nameInput.value.trim();
-        if(name) {
-            if (!appData.students.includes(name)) {
-                appData.students.push(name);
+
+        if (!name) {
+            alert("請輸入風紀姓名！");
+            return;
+        }
+        if (!prefectId) {
+            alert("請輸入風紀編號！");
+            return;
+        }
+
+        if (!appData.students.includes(name)) {
+            appData.students.push(name);
+        }
+        if (!appData.studentIds) appData.studentIds = {};
+        appData.studentIds[name] = prefectId;
+        appData.studentTypes[name] = type;
+        if (appData.stats[name] === undefined) appData.stats[name] = 0;
+        if (appData.issuedCoins[name] === undefined) appData.issuedCoins[name] = 0;
+
+        idInput.value = '';
+        nameInput.value = '';
+        saveData();
+    };
+
+    window.editStudentId = function(name) {
+        const currentId = (appData.studentIds && appData.studentIds[name]) || '';
+        const newId = prompt(`請輸入【${name}】的新風紀編號：`, currentId);
+        if (newId !== null) {
+            const trimmed = newId.trim();
+            if (!trimmed) {
+                alert("風紀編號不能為空！");
+                return;
             }
-            appData.studentTypes[name] = type;
-            if (appData.stats[name] === undefined) appData.stats[name] = 0;
-            if (appData.issuedCoins[name] === undefined) appData.issuedCoins[name] = 0;
-            nameInput.value = '';
+            if (!appData.studentIds) appData.studentIds = {};
+            appData.studentIds[name] = trimmed;
             saveData();
         }
     };
 
     window.removeStudent = function(name) {
+        if (!confirm(`確定要刪除風紀【${name}】嗎？`)) return;
         appData.students = appData.students.filter(s => s !== name);
-        clearStudentAll(name);
+        appData.resting = appData.resting.filter(s => s !== name);
         delete appData.stats[name];
         delete appData.studentTypes[name];
+        if (appData.studentIds) delete appData.studentIds[name];
         delete appData.issuedCoins[name];
         saveData();
     };
@@ -916,31 +1504,22 @@
         }
     };
 
-    function clearStudentCoinsDuty(student) {
+    function clearStudent(student) {
         Object.keys(appData.duties).forEach(id => {
             appData.duties[id] = (appData.duties[id] || []).filter(s => s !== student);
         });
-    }
-
-    function clearStudentUniformDuty(student) {
         if (appData.uniformDuties) {
             Object.keys(appData.uniformDuties).forEach(fl => {
                 appData.uniformDuties[fl] = (appData.uniformDuties[fl] || []).filter(s => s !== student);
             });
         }
-    }
-
-    function clearStudentAll(student) {
-        clearStudentCoinsDuty(student);
-        clearStudentUniformDuty(student);
         appData.resting = appData.resting.filter(s => s !== student);
     }
 
     window.joinDuty = function(locId) {
         const student = document.getElementById('studentSelect').value;
         if(!student) { alert('請先選擇你的名字！'); return; }
-        clearStudentCoinsDuty(student);
-        appData.resting = appData.resting.filter(s => s !== student);
+        clearStudent(student);
         if(!appData.duties[locId]) appData.duties[locId] = [];
         appData.duties[locId].push(student);
         saveData();
@@ -949,8 +1528,7 @@
     window.joinUniformDuty = function(floor) {
         const student = document.getElementById('studentSelect').value;
         if(!student) { alert('請先選擇你的名字！'); return; }
-        clearStudentUniformDuty(student);
-        appData.resting = appData.resting.filter(s => s !== student);
+        clearStudent(student);
         if(!appData.uniformDuties) appData.uniformDuties = { "一樓": [], "二樓": [], "三樓": [] };
         if(!appData.uniformDuties[floor]) appData.uniformDuties[floor] = [];
         appData.uniformDuties[floor].push(student);
@@ -965,7 +1543,7 @@
             appData.resting = appData.resting.filter(s => s !== student);
         } else {
             if (appData.resting.length >= 2) { alert('今天輪休名額已滿！'); return; }
-            clearStudentAll(student);
+            clearStudent(student);
             appData.resting.push(student);
         }
         saveData();
@@ -1008,6 +1586,7 @@
 
     window.toggleCustomDate = function(dateStr) {
         if (!appData.uniformSchedule) appData.uniformSchedule = { customDates: [] };
+        if (!appData.uniformSchedule.customDates) appData.uniformSchedule.customDates = [];
         const idx = appData.uniformSchedule.customDates.indexOf(dateStr);
         if (idx > -1) {
             appData.uniformSchedule.customDates.splice(idx, 1);
@@ -1023,45 +1602,35 @@
     };
 
     function renderAll() {
-        const formattedDate = getFormattedDate();
-        document.getElementById('todayDateDisplay').innerText = formattedDate;
-        document.getElementById('captureDateDisplay').innerText = formattedDate;
+        document.getElementById('todayDateDisplay').innerText = getFormattedDate();
         renderView();
         if (unlockedState.select) window.renderSelect();
         if (unlockedState.captain) renderCaptain();
         if (unlockedState.teacher) renderTeacher();
     }
 
+    // 1. 檢視模式（只顯示風紀姓名，無需顯示風紀編號）
     function renderView() {
         const viewUniformEl = document.getElementById('viewUniformContent');
         const isPeriod = isUniformInspectionDay();
         
         if (isPeriod && !appData.uniformCompleted) {
             const floors = ["一樓", "二樓", "三樓"];
-            let uHtml = '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px;">';
+            let uHtml = '';
             floors.forEach(fl => {
                 const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
                 let dutyText = assigned.length === 0 
-                    ? '<span class="no-duty">無風紀當值</span>' 
+                    ? '<span class="no-duty">無當值</span>' 
                     : assigned.map(s => `
                         <span class="duty-tag ${(appData.uniformAttendance && appData.uniformAttendance[s]) ? 'tag-arrived' : 'tag-pending'}">
                             ⭐️${s}(${(appData.uniformAttendance && appData.uniformAttendance[s]) ? '已到' : '未到'})
                         </span>
                     `).join(' ');
-
-                uHtml += `
-                    <div style="background: #ffffff; border: 1px solid #f0abfc; border-radius: 10px; padding: 8px 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
-                        <div style="font-weight: 800; color: #86198f; font-size: 13px; border-bottom: 1px dashed #f0abfc; padding-bottom: 4px; margin-bottom: 6px;">📍 ${fl}</div>
-                        <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center;">${dutyText}</div>
-                    </div>
-                `;
+                uHtml += `<div><strong style="color:#86198f;">📍${fl}：</strong>${dutyText}</div>`;
             });
-            uHtml += '</div>';
             viewUniformEl.innerHTML = uHtml;
-        } else if (!isPeriod) {
-            viewUniformEl.innerHTML = `<div style="font-weight: bold; color: #86198f; font-size: 13px; text-align: center; padding: 6px; background: #ffffff; border-radius: 8px; border: 1px dashed #f0abfc;">🚫 今天非校服檢查日</div>`;
         } else {
-            viewUniformEl.innerHTML = `<div style="font-weight: bold; color: #166534; font-size: 13px; text-align: center; padding: 6px; background: #f0fdf4; border-radius: 8px; border: 1px solid #86efac;">✅ 今天已完成校服檢查</div>`;
+            viewUniformEl.innerHTML = `<span style="font-weight:bold; color:#86198f;">✅ 已完成本月校服檢查</span>`;
         }
 
         document.getElementById('viewRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
@@ -1094,6 +1663,7 @@
         document.getElementById('compactViewContent').innerHTML = html;
     }
 
+    // 2. 自選當值模式（選取名字後顯示虛擬風紀證）
     window.renderSelect = function() {
         const select = document.getElementById('studentSelect');
         const currentVal = select.value;
@@ -1103,36 +1673,60 @@
                 return `<option value="${s}" ${s === currentVal ? 'selected' : ''}>⭐️ ${s} (${info.typeName})</option>`;
             }).join('');
 
-        const progressCard = document.getElementById('studentProgressCard');
+        const idCardContainer = document.getElementById('studentProgressCard');
         if (currentVal) {
             const info = getStudentInfo(currentVal);
             const percent = Math.min(100, Math.round((info.currentProgress / 15) * 100));
             const remaining = 15 - info.currentProgress;
 
-            progressCard.style.display = 'block';
-            progressCard.innerHTML = `
-                <div style="display:flex; justify-space-between; align-items:center; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
-                    <div>
-                        <span style="font-size:16px; font-weight:800; color:#0369a1;">⭐️ ${currentVal}</span>
-                        <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
+            idCardContainer.style.display = 'block';
+            idCardContainer.innerHTML = `
+                <div class="prefect-id-card">
+                    <div class="id-card-header">
+                        <span class="id-card-school">⚡ 才俊學校 · 學生風紀隊</span>
+                        <span class="id-card-tag">🛡️ 虛擬風紀證</span>
                     </div>
-                    <div>
-                        <span class="coin-badge">💰 已賺取 CJ Coins 總數：${info.totalCoins} Coins</span>
+                    <div class="id-card-body">
+                        <div class="id-card-profile">
+                            <div class="id-card-avatar">🛡️</div>
+                            <div class="id-card-info">
+                                <div class="id-card-name-row">
+                                    <span class="id-card-name">${currentVal}</span>
+                                    <span class="id-card-role-pill ${info.isTrainee ? 'id-role-trainee' : 'id-role-regular'}">${info.typeName}</span>
+                                </div>
+                                <div class="id-card-number">風紀編號：<span>${info.prefectId}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="id-card-stats-grid">
+                            <div class="id-stat-box">
+                                <div class="id-stat-label">📋 累積當值總次數</div>
+                                <div class="id-stat-value">${info.total} 次</div>
+                            </div>
+                            <div class="id-stat-box">
+                                <div class="id-stat-label">💰 賺取 CJ Coins 總數</div>
+                                <div class="id-stat-value coin-val">${info.totalCoins} Coins</div>
+                            </div>
+                        </div>
+
+                        <div class="id-card-progress-box">
+                            <div class="id-progress-header">
+                                <span>🎯 獎勵進度（每滿 15 次獲 ${info.rate} Coins）</span>
+                                <span>${info.currentProgress} / 15 次 (${percent}%)</span>
+                            </div>
+                            <div class="id-progress-track">
+                                <div class="id-progress-fill" style="width:${percent}%;"></div>
+                            </div>
+                            <div class="id-progress-footer">
+                                <span>再當值 <strong>${remaining}</strong> 次可獲下一輪獎賞</span>
+                                ${info.pendingCoins > 0 ? `<span style="color:#fde047; font-weight:800;">🎁 待發放：+${info.pendingCoins} Coins</span>` : '<span>狀態：正常當值中</span>'}
+                            </div>
+                        </div>
                     </div>
                 </div>
-                <div style="font-size:12px; color:#334155; margin-bottom:8px;">
-                    累積當值總次數：<strong>${info.total}</strong> 次 
-                    ${info.pendingCoins > 0 ? `<span style="color:#0284c7; font-weight:800; margin-left:6px;">(🎁 待發放最新 Coins：${info.pendingCoins} 個)</span>` : ''}
-                    <br>
-                    獎勵進度：再當值 <strong>${remaining}</strong> 次可獲得 <strong>${info.rate} Coins</strong>
-                </div>
-                <div style="background:#e0f2fe; border-radius:10px; height:10px; overflow:hidden; width:100%;">
-                    <div style="background: linear-gradient(90deg, #38bdf8, #0284c7); width:${percent}%; height:100%; transition: width 0.3s;"></div>
-                </div>
-                <div style="font-size:10.5px; color:#64748b; text-align:right; margin-top:2px;">本輪進度：${info.currentProgress} / 15 次 (${percent}%)</div>
             `;
         } else {
-            progressCard.style.display = 'none';
+            idCardContainer.style.display = 'none';
         }
 
         document.getElementById('restQuotaText').innerText = `${appData.resting.length}/2`;
@@ -1147,89 +1741,86 @@
 
         const isPeriod = isUniformInspectionDay();
         const uniformArea = document.getElementById('uniformSelectionArea');
-        const todayStr = formatDateString(new Date());
-
-        if (!isPeriod) {
-            let upcoming = (appData.uniformSchedule?.customDates || [])
-                .filter(d => d >= todayStr)
-                .sort();
-            let upcomingText = upcoming.length > 0 
-                ? `<div style="font-size:11.5px; color:#6b21a8; margin-top:6px;">📅 老師預定後續校服檢查日：<strong>${upcoming.join(', ')}</strong></div>`
-                : '';
-            uniformArea.innerHTML = `
-                <div style="text-align:center; padding:12px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:10px; border:1px dashed #f0abfc;">
-                    🚫 今天非校服檢查日
-                    ${upcomingText}
-                </div>`;
-        } else if (appData.uniformCompleted) {
-            uniformArea.innerHTML = `
-                <div style="text-align:center; padding:12px; font-size:13px; font-weight:bold; color:#15803d; background:#f0fdf4; border-radius:10px; border:1px solid #86efac;">
-                    ✅ 已完成校服檢查
-                </div>`;
-        } else {
+        if (isPeriod && !appData.uniformCompleted) {
             const floors = ["一樓", "二樓", "三樓"];
-            let uHtml = '<div style="font-size:12px; color:#86198f; font-weight:bold; margin-bottom:8px;">📅 今天為校服檢查日，請選擇負責樓層：</div><div class="grid-list">';
+            let uHtml = '<div class="grid-list">';
             floors.forEach(fl => {
                 const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
                 uHtml += `
-                    <div class="card" style="border-color:#f0abfc; background:#ffffff; padding:10px;">
+                    <div class="card" style="border-color:#f0abfc; background:#ffffff; padding:10px; margin-bottom:0;">
                         <div style="font-weight:bold; margin-bottom:4px; color:#86198f;">📍 [${fl}] 校服儀容檢查</div>
-                        <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前風紀：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '尚未有人選擇'}</div>
+                        <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
                         <button class="btn-purple" onclick="joinUniformDuty('${fl}')">選擇此樓層</button>
                     </div>
                 `;
             });
             uHtml += '</div>';
             uniformArea.innerHTML = uHtml;
+        } else {
+            uniformArea.innerHTML = `<div style="text-align:center; padding:8px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:8px; border:1px dashed #f0abfc;">📅 今天非校服檢查日或已完成檢查</div>`;
         }
 
         const activeLocs = appData.locations.filter(l => l.active);
-        document.getElementById('selectionList').innerHTML = activeLocs.map(l => {
-            const assigned = appData.duties[l.id] || [];
-            return `
-                <div class="card" style="padding:10px;">
-                    <div style="font-weight:bold; margin-bottom:4px; color:#0f172a;">📍 [${l.floor}] ${l.name}</div>
-                    <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
-                    <button class="btn-main" onclick="joinDuty(${l.id})">選擇此崗位</button>
+        const floorOrder = ["地下", "一樓", "二樓", "三樓"];
+        const floorClasses = { "地下": "floor-G", "一樓": "floor-1", "二樓": "floor-2", "三樓": "floor-3" };
+
+        const allFloors = Array.from(new Set([
+            ...floorOrder,
+            ...activeLocs.map(l => l.floor)
+        ]));
+
+        let groupedHtml = '';
+        allFloors.forEach(fl => {
+            const floorLocs = activeLocs
+                .filter(l => l.floor === fl)
+                .sort((a, b) => a.id - b.id);
+
+            if (floorLocs.length === 0) return;
+
+            const fClass = floorClasses[fl] || 'floor-G';
+            groupedHtml += `
+                <div class="select-floor-section ${fClass}">
+                    <div class="select-floor-header">
+                        <span>🏢 ${fl}</span>
+                        <span class="floor-count-pill">共 ${floorLocs.length} 個崗位</span>
+                    </div>
+                    <div class="grid-list">
+                        ${floorLocs.map(l => {
+                            const assigned = appData.duties[l.id] || [];
+                            const isJoined = currentVal && assigned.includes(currentVal);
+                            return `
+                                <div class="card" style="padding:10px; margin-bottom:0; ${isJoined ? 'border: 2px solid #10b981; background: #f0fdf4;' : ''}">
+                                    <div style="font-weight:bold; margin-bottom:4px; color:#0f172a;">📍 ${l.name}</div>
+                                    <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
+                                    <button class="${isJoined ? 'btn-blue' : 'btn-main'}" onclick="joinDuty(${l.id})">
+                                        ${isJoined ? '✓ 已選此崗位' : '選擇此崗位'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
                 </div>
             `;
-        }).join('');
+        });
+
+        document.getElementById('selectionList').innerHTML = groupedHtml || '<div style="font-size:12.5px; color:#94a3b8;">（今日暫無開放當值地點）</div>';
     };
 
     function renderCaptain() {
         const capUniformList = document.getElementById('captainUniformList');
         const isPeriod = isUniformInspectionDay();
-        const todayStr = formatDateString(new Date());
-
-        if (!isPeriod) {
-            let upcoming = (appData.uniformSchedule?.customDates || [])
-                .filter(d => d >= todayStr)
-                .sort();
-            let upcomingText = upcoming.length > 0 
-                ? `<div style="font-size:11.5px; color:#6b21a8; margin-top:6px;">📅 老師已設定之檢查日：<strong>${upcoming.join(', ')}</strong></div>`
-                : '';
-            capUniformList.innerHTML = `
-                <div style="text-align:center; padding:12px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:10px; border:1px dashed #f0abfc;">
-                    🚫 今天非校服檢查日
-                    ${upcomingText}
-                </div>`;
-        } else if (appData.uniformCompleted) {
-            capUniformList.innerHTML = `
-                <div style="text-align:center; padding:12px; font-size:13px; font-weight:bold; color:#15803d; background:#f0fdf4; border-radius:10px; border:1px solid #86efac;">
-                    ✅ 已完成校服檢查
-                </div>`;
-        } else {
+        if (isPeriod && !appData.uniformCompleted) {
             const floors = ["一樓", "二樓", "三樓"];
-            let uHtml = '<div style="font-size:12px; color:#86198f; font-weight:bold; margin-bottom:8px;">📅 今天為校服檢查日（請點到並於完成後點擊右上方按鈕）：</div><div class="grid-list">';
+            let uHtml = '<div class="grid-list">';
             floors.forEach(fl => {
                 const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
                 uHtml += `
-                    <div class="card" style="border-color:#f0abfc; padding:10px;">
+                    <div class="card" style="border-color:#f0abfc; padding:10px; margin-bottom:0;">
                         <div style="font-weight:bold; margin-bottom:4px; color:#86198f;">📍 [${fl}] 校服儀容檢查</div>
-                        ${assigned.length === 0 ? '<div style="font-size:11.5px; color:#94a3b8;">尚無風紀登記此樓層</div>' : assigned.map(s => `
+                        ${assigned.length === 0 ? '<div style="font-size:11.5px; color:#94a3b8;">無人選擇</div>' : assigned.map(s => `
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                                 <span style="font-size:12px;">⭐️ ${s}</span>
-                                <button class="${(appData.uniformAttendance && appData.uniformAttendance[s]) ? 'btn-main' : 'btn-warning'}" style="padding:3px 8px;" onclick="toggleUniformAttendance('${s}')">
+                                <button class="${(appData.uniformAttendance && appData.uniformAttendance[s]) ? 'btn-main' : 'btn-warning'}" style="padding:4px 10px;" onclick="toggleUniformAttendance('${s}')">
                                     ${(appData.uniformAttendance && appData.uniformAttendance[s]) ? '已到' : '點到'}
                                 </button>
                             </div>
@@ -1239,6 +1830,8 @@
             });
             uHtml += '</div>';
             capUniformList.innerHTML = uHtml;
+        } else {
+            capUniformList.innerHTML = `<div style="text-align:center; padding:8px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:8px; border:1px dashed #f0abfc;">📅 今天非校服檢查日或已完成檢查</div>`;
         }
 
         document.getElementById('captainRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
@@ -1247,12 +1840,12 @@
         document.getElementById('captainList').innerHTML = activeLocs.map(l => {
             const assigned = appData.duties[l.id] || [];
             return `
-                <div class="card" style="padding:10px;">
+                <div class="card" style="padding:10px; margin-bottom:0;">
                     <div style="font-weight:bold; margin-bottom:4px; color:#0f172a;">📍 [${l.floor}] ${l.name}</div>
                     ${assigned.length === 0 ? '<div style="font-size:11.5px; color:#94a3b8;">無人選擇</div>' : assigned.map(s => `
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                             <span style="font-size:12px;">⭐️ ${s}</span>
-                            <button class="${appData.attendance[s] ? 'btn-main' : 'btn-warning'}" style="padding:3px 8px;" onclick="toggleAttendance('${s}')">
+                            <button class="${appData.attendance[s] ? 'btn-main' : 'btn-warning'}" style="padding:4px 10px;" onclick="toggleAttendance('${s}')">
                                 ${appData.attendance[s] ? '已到' : '點到'}
                             </button>
                         </div>
@@ -1268,6 +1861,7 @@
 
             return `
                 <tr>
+                    <td><span class="id-pill">${info.prefectId}</span></td>
                     <td>⭐️ <strong>${s}</strong></td>
                     <td><span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span></td>
                     <td><strong>${info.total}</strong> 次</td>
@@ -1279,10 +1873,10 @@
                         </span>
                     </td>
                     <td>
-                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                            <button class="btn-main" style="padding:3px 7px;" onclick="changeStat('${s}', 1)">+1</button>
-                            <button class="btn-danger" style="padding:3px 7px;" onclick="changeStat('${s}', -1)">-1</button>
-                            <button class="btn-blue" style="padding:3px 8px; ${info.pendingCoins === 0 ? 'opacity:0.5; cursor:not-allowed;' : ''}" 
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button class="btn-main" style="padding:4px 8px;" onclick="changeStat('${s}', 1)">+1</button>
+                            <button class="btn-danger" style="padding:4px 8px;" onclick="changeStat('${s}', -1)">-1</button>
+                            <button class="btn-blue" style="padding:4px 9px; ${info.pendingCoins === 0 ? 'opacity:0.5; cursor:not-allowed;' : ''}" 
                                 onclick="issueCoins('${s}')" ${info.pendingCoins === 0 ? 'disabled' : ''}>
                                 ✅ 已發放CJ Coins
                             </button>
@@ -1296,16 +1890,16 @@
         let locHtml = '';
         floors.forEach(fl => {
             const locs = appData.locations.filter(l => l.floor === fl);
-            locHtml += `<h5 style="margin:8px 0 4px 0; color:#0369a1;">🏢 ${fl}</h5>`;
+            locHtml += `<h5 style="margin:10px 0 4px 0; color:#0369a1;">🏢 ${fl}</h5>`;
             if(locs.length === 0) locHtml += `<div style="font-size:11.5px; color:#94a3b8;">尚無地點</div>`;
             locs.forEach(l => {
                 locHtml += `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:4px 0; border-bottom:1px solid #f1f5f9; font-size:12.5px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:12.5px; gap:8px; flex-wrap:wrap;">
                         <span>📍 <strong>${l.name}</strong></span>
-                        <div style="display:flex; gap:4px;">
-                            <button class="btn-blue" style="padding:2px 6px; font-size:11px;" onclick="renameLocation(${l.id})">修改名稱</button>
-                            <button class="${l.active ? 'btn-main' : 'btn-warning'}" style="padding:2px 6px; font-size:11px;" onclick="toggleLocActive(${l.id})">${l.active ? '開放中' : '已關閉'}</button>
-                            <button class="btn-danger" style="padding:2px 6px; font-size:11px;" onclick="deleteLocation(${l.id})">刪除</button>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-blue" style="padding:4px 8px; font-size:11.5px;" onclick="renameLocation(${l.id})">修改名稱</button>
+                            <button class="${l.active ? 'btn-main' : 'btn-warning'}" style="padding:4px 8px; font-size:11.5px;" onclick="toggleLocActive(${l.id})">${l.active ? '開放中' : '已關閉'}</button>
+                            <button class="btn-danger" style="padding:4px 8px; font-size:11.5px;" onclick="deleteLocation(${l.id})">刪除</button>
                         </div>
                     </div>
                 `;
@@ -1316,9 +1910,12 @@
         document.getElementById('studentTags').innerHTML = appData.students.map(s => {
             const info = getStudentInfo(s);
             return `
-                <span style="display:inline-block; background:#f0f9ff; border:1px solid #bae6fd; padding:3px 8px; border-radius:16px; margin:2px; font-size:11.5px;">
-                    ⭐️ ${s} <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
-                    <b style="cursor:pointer;color:#f43f5e;margin-left:4px;" onclick="removeStudent('${s}')">×</b>
+                <span style="display:inline-flex; align-items:center; gap:5px; background:#f0f9ff; border:1px solid #bae6fd; padding:5px 10px; border-radius:16px; margin:3px; font-size:12px;">
+                    <span class="id-pill">${info.prefectId}</span>
+                    <span>⭐️ <strong>${s}</strong></span>
+                    <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
+                    <button type="button" class="btn-warning" style="padding:2px 7px; font-size:11px; border-radius:10px;" onclick="editStudentId('${s}')">✏️ 改編號</button>
+                    <b style="cursor:pointer;color:#f43f5e;margin-left:3px;font-size:15px;padding:0 2px;" onclick="removeStudent('${s}')" title="刪除風紀">×</b>
                 </span>
             `;
         }).join('');
