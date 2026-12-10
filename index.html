@@ -781,4 +781,891 @@
                         <div>
                             <label style="font-size:12.5px; font-weight:bold; color:#0369a1;">風紀隊長模式密碼：</label>
                             <div style="display:flex; gap:8px; margin-top:4px;">
-                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdCaptain" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=
+                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdCaptain" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                                <button class="btn-blue" onclick="updatePassword('captain', 'newPwdCaptain')">更新密碼</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="font-size:12.5px; font-weight:bold; color:#0369a1;">老師模式密碼：</label>
+                            <div style="display:flex; gap:8px; margin-top:4px;">
+                                <input type="password" inputmode="numeric" pattern="[0-9]*" id="newPwdTeacher" placeholder="輸入新數字密碼" style="flex:1;" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+                                <button class="btn-blue" onclick="updatePassword('teacher', 'newPwdTeacher')">更新密碼</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAvR-sPpN3KrCAJm1ASmzCZiXvg0EpXjwY",
+        authDomain: "schoolprefect-5f4bd.firebaseapp.com",
+        databaseURL: "https://schoolprefect-5f4bd-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "schoolprefect-5f4bd",
+        storageBucket: "schoolprefect-5f4bd.firebasestorage.app",
+        messagingSenderId: "832762316043",
+        appId: "1:832762316043:web:d6079e182f00c97f6f8e0e",
+        measurementId: "G-8J1Y46Y61Y"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const dbRef = ref(db, 'prefect_system');
+
+    const defaultData = {
+        passwords: { select: "1234", captain: "5678", teacher: "9999" },
+        students: [
+            "S1A梁梓晴", "S2A李沁愉", "S2A卓賀峻", "S2B羅梓熙",
+            "S4何東添", "S4孫嘉諾", "S5梁焯盈", "S5吳卓瑋",
+            "S5吳卓瑩", "S5何啟銘", "S5莊禮謙", "S5李愷正",
+            "S6譚詩伶", "S6王靜雯", "S6李啟聰", "S2A劉柏謙"
+        ],
+        studentIds: {
+            "S1A梁梓晴": "P01", "S2A李沁愉": "P02", "S2A卓賀峻": "P03", "S2B羅梓熙": "P04",
+            "S4何東添": "P05", "S4孫嘉諾": "P06", "S5梁焯盈": "P07", "S5吳卓瑋": "P08",
+            "S5吳卓瑩": "P09", "S5何啟銘": "P10", "S5莊禮謙": "P11", "S5李愷正": "P12",
+            "S6譚詩伶": "P13", "S6王靜雯": "P14", "S6李啟聰": "P15", "S2A劉柏謙": "T01"
+        },
+        studentTypes: {
+            "S1A梁梓晴": "regular", "S2A李沁愉": "regular", "S2A卓賀峻": "regular", "S2B羅梓熙": "regular",
+            "S4何東添": "regular", "S4孫嘉諾": "regular", "S5梁焯盈": "regular", "S5吳卓瑋": "regular",
+            "S5吳卓瑩": "regular", "S5何啟銘": "regular", "S5莊禮謙": "regular", "S5李愷正": "regular",
+            "S6譚詩伶": "regular", "S6王靜雯": "regular", "S6李啟聰": "regular", "S2A劉柏謙": "trainee"
+        },
+        locations: [
+            { id: 1, floor: "地下", name: "禮堂(ETZone)", active: true },
+            { id: 2, floor: "地下", name: "才俊小舞台", active: true },
+            { id: 3, floor: "地下", name: "才俊Fun店", active: true },
+            { id: 4, floor: "地下", name: "格仔舖", active: true },
+            { id: 5, floor: "地下", name: "STEAM房", active: true },
+            { id: 6, floor: "地下", name: "才俊士多(星期五開放)", active: new Date().getDay() === 5 },
+            { id: 7, floor: "一樓", name: "一樓舊翼走廊", active: true },
+            { id: 8, floor: "一樓", name: "102(自學區)", active: true },
+            { id: 9, floor: "一樓", name: "103(兒歌放送)", active: true },
+            { id: 10, floor: "一樓", name: "104(初階桌遊)", active: true },
+            { id: 11, floor: "一樓", name: "122(MeTimeZone)", active: true },
+            { id: 12, floor: "一樓", name: "圖書館", active: true },
+            { id: 13, floor: "二樓", name: "211(模型區)", active: true },
+            { id: 14, floor: "二樓", name: "視藝室(高階桌遊)", active: true },
+            { id: 15, floor: "二樓", name: "音樂室(電影區)", active: true },
+            { id: 16, floor: "三樓", name: "310(電競區)", active: true },
+            { id: 17, floor: "三樓", name: "家政室(才俊茶室)", active: true }
+        ],
+        duties: {}, 
+        uniformDuties: { "一樓": [], "二樓": [], "三樓": [] },
+        uniformCompleted: false,
+        uniformAttendance: {},
+        uniformSchedule: { customDates: [] },
+        resting: [], 
+        attendance: {}, 
+        stats: {
+            "S1A梁梓晴": 0, "S2A李沁愉": 0, "S2A卓賀峻": 0, "S2B羅梓熙": 0,
+            "S4何東添": 0, "S4孫嘉諾": 0, "S5梁焯盈": 0, "S5吳卓瑋": 0,
+            "S5吳卓瑩": 0, "S5何啟銘": 0, "S5莊禮謙": 0, "S5李愷正": 0,
+            "S6譚詩伶": 0, "S6王靜雯": 0, "S6李啟聰": 0, "S2A劉柏謙": 0
+        },
+        issuedCoins: {
+            "S1A梁梓晴": 0, "S2A李沁愉": 0, "S2A卓賀峻": 0, "S2B羅梓熙": 0,
+            "S4何東添": 0, "S4孫嘉諾": 0, "S5梁焯盈": 0, "S5吳卓瑋": 0,
+            "S5吳卓瑩": 0, "S5何啟銘": 0, "S5莊禮謙": 0, "S5李愷正": 0,
+            "S6譚詩伶": 0, "S6王靜雯": 0, "S6李啟聰": 0, "S2A劉柏謙": 0
+        }
+    };
+
+    let unlockedState = { select: false, captain: false, teacher: false };
+    let keypadBuffers = { select: '', captain: '', teacher: '' };
+    let activeTabId = 'view';
+    let appData = defaultData;
+    let calendarCurrentDate = new Date();
+
+    function getFormattedDate(d = new Date()) {
+        const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+        const year = d.getFullYear();
+        const month = d.getMonth() + 1;
+        const date = d.getDate();
+        const dayName = days[d.getDay()];
+        return `📅 ${year}年${month}月${date}日 ${dayName}`;
+    }
+
+    function formatDateString(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function isUniformInspectionDay(d = new Date()) {
+        if (!appData.uniformSchedule || !appData.uniformSchedule.customDates) return false;
+        const dateStr = formatDateString(d);
+        return appData.uniformSchedule.customDates.includes(dateStr);
+    }
+
+    // --- 一鍵截圖匯出功能 ---
+    window.captureScheduleImage = async function() {
+        const btn = document.getElementById('btnCaptureView');
+        const root = document.getElementById('captureRoot');
+        if (!window.html2canvas) {
+            alert('截圖元件尚未就緒，請稍候再試或使用裝置內建截圖功能。');
+            return;
+        }
+
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '⏳ 正在產生圖片...';
+        root.classList.add('capturing-mode');
+
+        try {
+            await new Promise(resolve => setTimeout(resolve, 120));
+            const canvas = await window.html2canvas(root, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff'
+            });
+
+            const dateStr = formatDateString(new Date());
+            const link = document.createElement('a');
+            link.download = `才俊學校_風紀當值表_${dateStr}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        } catch (err) {
+            console.error('截圖失敗:', err);
+            alert('截圖失敗，請改用裝置內建螢幕截圖功能。');
+        } finally {
+            root.classList.remove('capturing-mode');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    };
+
+    // 先渲染預設畫面，確保手機與平板在網路較慢時也不會白屏
+    renderAll();
+
+    onValue(dbRef, (snapshot) => {
+        const val = snapshot.val();
+        if (val) {
+            appData = val;
+            if (!appData.passwords) appData.passwords = { select: '1234', captain: '5678', teacher: '9999' };
+            if (!appData.studentTypes) appData.studentTypes = {};
+            if (!appData.studentIds) appData.studentIds = {};
+            if (!appData.issuedCoins) appData.issuedCoins = {};
+            if (!appData.students) appData.students = [];
+            if (!appData.locations) appData.locations = [];
+            if (!appData.resting) appData.resting = [];
+            if (!appData.duties) appData.duties = {};
+            if (!appData.uniformDuties) appData.uniformDuties = { "一樓": [], "二樓": [], "三樓": [] };
+            if (appData.uniformCompleted === undefined) appData.uniformCompleted = false;
+            if (!appData.uniformAttendance) appData.uniformAttendance = {};
+            if (!appData.uniformSchedule) appData.uniformSchedule = { customDates: [] };
+            if (!appData.uniformSchedule.customDates) appData.uniformSchedule.customDates = [];
+            if (!appData.attendance) appData.attendance = {};
+            if (!appData.stats) appData.stats = {};
+        } else {
+            saveData(); 
+        }
+        document.getElementById('syncStatus').innerText = '🟢 雲端儲存同步正常';
+        renderAll();
+    }, (error) => {
+        document.getElementById('syncStatus').innerText = '🔴 雲端同步失敗';
+    });
+
+    function saveData() {
+        document.getElementById('syncStatus').innerText = '☁️ 正在保存至雲端...';
+        set(dbRef, appData);
+    }
+
+    function updateKeypadDisplay(mode, isError = false) {
+        const capMode = mode.charAt(0).toUpperCase() + mode.slice(1);
+        const displayEl = document.getElementById(`display${capMode}`);
+        if (!displayEl) return;
+
+        displayEl.classList.remove('error-shake');
+        if (isError) {
+            void displayEl.offsetWidth;
+            displayEl.classList.add('error-shake');
+            displayEl.classList.add('placeholder');
+            displayEl.innerText = '❌ 密碼錯誤，請重試';
+            return;
+        }
+
+        const val = keypadBuffers[mode] || '';
+        if (val.length === 0) {
+            displayEl.classList.add('placeholder');
+            displayEl.innerText = '請按下方數字鍵輸入';
+        } else {
+            displayEl.classList.remove('placeholder');
+            displayEl.innerText = '●'.repeat(val.length);
+        }
+    }
+
+    window.pressDigit = function(mode, digit) {
+        if (keypadBuffers[mode].length >= 12) return;
+        keypadBuffers[mode] += digit;
+        updateKeypadDisplay(mode);
+    };
+
+    window.deleteDigit = function(mode) {
+        keypadBuffers[mode] = keypadBuffers[mode].slice(0, -1);
+        updateKeypadDisplay(mode);
+    };
+
+    window.clearDigits = function(mode) {
+        keypadBuffers[mode] = '';
+        updateKeypadDisplay(mode);
+    };
+
+    window.unlock = function(mode) {
+        const val = keypadBuffers[mode];
+        const correctPwd = String(appData.passwords ? appData.passwords[mode] : (mode === 'select' ? '1234' : mode === 'captain' ? '5678' : '9999'));
+        if (val === correctPwd) {
+            unlockedState[mode] = true;
+            keypadBuffers[mode] = '';
+            updateKeypadDisplay(mode);
+            document.getElementById(`${mode}Auth`).style.display = 'none';
+            document.getElementById(`${mode}Content`).style.display = 'block';
+            renderAll();
+        } else {
+            keypadBuffers[mode] = '';
+            updateKeypadDisplay(mode, true);
+        }
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (['select', 'captain', 'teacher'].includes(activeTabId) && !unlockedState[activeTabId]) {
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                window.pressDigit(activeTabId, e.key);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                window.deleteDigit(activeTabId);
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                window.clearDigits(activeTabId);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                window.unlock(activeTabId);
+            }
+        }
+    });
+
+    window.updatePassword = function(mode, inputId) {
+        const newPwd = document.getElementById(inputId).value.trim();
+        if (!newPwd || !/^\d+$/.test(newPwd)) {
+            alert("請輸入有效的純數字密碼（0-9）！");
+            return;
+        }
+        if (!appData.passwords) {
+            appData.passwords = { select: '1234', captain: '5678', teacher: '9999' };
+        }
+        appData.passwords[mode] = newPwd;
+        saveData();
+        document.getElementById(inputId).value = '';
+        alert("數字密碼已成功更新並同步至雲端！");
+    };
+
+    window.switchTab = function(tabId, btnEl) {
+        activeTabId = tabId;
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        if (btnEl) {
+            btnEl.classList.add('active');
+        }
+        document.getElementById(tabId).classList.add('active');
+        renderAll();
+    };
+
+    window.toggleCollapsible = function(id) {
+        const el = document.getElementById(id);
+        const arrow = document.getElementById(`arrow-${id}`);
+        if (el.classList.contains('open')) {
+            el.classList.remove('open');
+            arrow.innerText = '▲';
+        } else {
+            el.classList.add('open');
+            arrow.innerText = '▼';
+        }
+    };
+
+    function getStudentInfo(student) {
+        const total = appData.stats[student] || 0;
+        const type = appData.studentTypes[student] || 'regular';
+        const prefectId = (appData.studentIds && appData.studentIds[student]) ? appData.studentIds[student] : '未設定';
+        const isTrainee = type === 'trainee';
+        const typeName = isTrainee ? '見習風紀' : '風紀';
+        const rate = isTrainee ? 5 : 10;
+        
+        const totalCoins = Math.floor(total / 15) * rate;
+        const issued = appData.issuedCoins[student] || 0;
+        const pendingCoins = Math.max(0, totalCoins - issued);
+        const currentProgress = total % 15;
+        
+        return { prefectId, total, type, isTrainee, typeName, rate, totalCoins, issued, pendingCoins, currentProgress };
+    }
+
+    window.resetTodayDuty = function() {
+        if (confirm("⚠️ 確定要重置今天的當值名單（包含小息當值、校服儀容檢查及輪休申請）嗎？")) {
+            appData.duties = {};
+            appData.uniformDuties = { "一樓": [], "二樓": [], "三樓": [] };
+            appData.resting = [];
+            appData.attendance = {};
+            appData.uniformAttendance = {};
+            saveData();
+            alert("已成功重置今日當值名單！");
+        }
+    };
+
+    window.addStudent = function(type) {
+        const idInput = document.getElementById('newStudentId');
+        const nameInput = document.getElementById('newStudentName');
+        const prefectId = idInput.value.trim();
+        const name = nameInput.value.trim();
+
+        if (!name) { alert("請輸入風紀姓名！"); return; }
+        if (!prefectId) { alert("請輸入風紀編號！"); return; }
+
+        if (!appData.students.includes(name)) {
+            appData.students.push(name);
+        }
+        if (!appData.studentIds) appData.studentIds = {};
+        appData.studentIds[name] = prefectId;
+        appData.studentTypes[name] = type;
+        if (appData.stats[name] === undefined) appData.stats[name] = 0;
+        if (appData.issuedCoins[name] === undefined) appData.issuedCoins[name] = 0;
+
+        idInput.value = '';
+        nameInput.value = '';
+        saveData();
+    };
+
+    window.editStudentId = function(name) {
+        const currentId = (appData.studentIds && appData.studentIds[name]) || '';
+        const newId = prompt(`請輸入【${name}】的新風紀編號：`, currentId);
+        if (newId !== null) {
+            const trimmed = newId.trim();
+            if (!trimmed) { alert("風紀編號不能為空！"); return; }
+            if (!appData.studentIds) appData.studentIds = {};
+            appData.studentIds[name] = trimmed;
+            saveData();
+        }
+    };
+
+    window.removeStudent = function(name) {
+        if (!confirm(`確定要刪除風紀【${name}】嗎？`)) return;
+        appData.students = appData.students.filter(s => s !== name);
+        appData.resting = appData.resting.filter(s => s !== name);
+        delete appData.stats[name];
+        delete appData.studentTypes[name];
+        if (appData.studentIds) delete appData.studentIds[name];
+        delete appData.issuedCoins[name];
+        saveData();
+    };
+
+    window.changeStat = function(student, delta) {
+        appData.stats[student] = Math.max(0, (appData.stats[student] || 0) + delta);
+        saveData();
+    };
+
+    window.issueCoins = function(student) {
+        const info = getStudentInfo(student);
+        if (info.pendingCoins <= 0) {
+            alert(`【${student}】目前沒有最新賺取的 CJ Coins 需要發放。`);
+            return;
+        }
+        if (confirm(`確定要向【${student}】發放 ${info.pendingCoins} 個 CJ Coins 嗎？`)) {
+            appData.issuedCoins[student] = (appData.issuedCoins[student] || 0) + info.pendingCoins;
+            saveData();
+            alert(`已成功發放 ${info.pendingCoins} CJ Coins 給【${student}】！`);
+        }
+    };
+
+    window.addLocation = function() {
+        const floor = document.getElementById('newLocFloor').value;
+        const name = document.getElementById('newLocName').value.trim();
+        if(name) {
+            appData.locations.push({ id: Date.now(), floor, name, active: true });
+            document.getElementById('newLocName').value = '';
+            saveData();
+        }
+    };
+
+    window.renameLocation = function(id) {
+        const loc = appData.locations.find(l => l.id === id);
+        if (loc) {
+            const newName = prompt("請輸入新的地點名稱：", loc.name);
+            if (newName && newName.trim()) {
+                loc.name = newName.trim();
+                saveData();
+            }
+        }
+    };
+
+    window.toggleLocActive = function(id) {
+        const loc = appData.locations.find(l => l.id === id);
+        if(loc) { loc.active = !loc.active; saveData(); }
+    };
+
+    window.deleteLocation = function(id) {
+        if (confirm("確定要刪除此地點嗎？")) {
+            appData.locations = appData.locations.filter(l => l.id !== id);
+            delete appData.duties[id];
+            saveData();
+        }
+    };
+
+    function clearStudent(student) {
+        Object.keys(appData.duties).forEach(id => {
+            appData.duties[id] = (appData.duties[id] || []).filter(s => s !== student);
+        });
+        if (appData.uniformDuties) {
+            Object.keys(appData.uniformDuties).forEach(fl => {
+                appData.uniformDuties[fl] = (appData.uniformDuties[fl] || []).filter(s => s !== student);
+            });
+        }
+        appData.resting = appData.resting.filter(s => s !== student);
+    }
+
+    window.joinDuty = function(locId) {
+        const student = document.getElementById('studentSelect').value;
+        if(!student) { alert('請先選擇你的名字！'); return; }
+        clearStudent(student);
+        if(!appData.duties[locId]) appData.duties[locId] = [];
+        appData.duties[locId].push(student);
+        saveData();
+    };
+
+    window.joinUniformDuty = function(floor) {
+        const student = document.getElementById('studentSelect').value;
+        if(!student) { alert('請先選擇你的名字！'); return; }
+        clearStudent(student);
+        if(!appData.uniformDuties) appData.uniformDuties = { "一樓": [], "二樓": [], "三樓": [] };
+        if(!appData.uniformDuties[floor]) appData.uniformDuties[floor] = [];
+        appData.uniformDuties[floor].push(student);
+        saveData();
+    };
+
+    window.toggleRest = function() {
+        const student = document.getElementById('studentSelect').value;
+        if(!student) { alert('請先選擇你的名字！'); return; }
+
+        if (appData.resting.includes(student)) {
+            appData.resting = appData.resting.filter(s => s !== student);
+        } else {
+            if (appData.resting.length >= 2) { alert('今天輪休名額已滿！'); return; }
+            clearStudent(student);
+            appData.resting.push(student);
+        }
+        saveData();
+    };
+
+    window.toggleAttendance = function(student) {
+        appData.attendance[student] = !appData.attendance[student];
+        if (appData.attendance[student]) {
+            appData.stats[student] = (appData.stats[student] || 0) + 1;
+        } else {
+            appData.stats[student] = Math.max(0, (appData.stats[student] || 1) - 1);
+        }
+        saveData();
+    };
+
+    window.toggleUniformAttendance = function(student) {
+        if (!appData.uniformAttendance) appData.uniformAttendance = {};
+        appData.uniformAttendance[student] = !appData.uniformAttendance[student];
+        if (appData.uniformAttendance[student]) {
+            appData.stats[student] = (appData.stats[student] || 0) + 1;
+        } else {
+            appData.stats[student] = Math.max(0, (appData.stats[student] || 1) - 1);
+        }
+        saveData();
+    };
+
+    window.toggleUniformCompleted = function() {
+        if (!appData.uniformCompleted) {
+            if (confirm("確認隊員向隊長匯報完畢，完成本月校服檢查工作？")) {
+                appData.uniformCompleted = true;
+                saveData();
+            }
+        } else {
+            if (confirm("要將校服檢查狀態重新設置為「未完成」嗎？")) {
+                appData.uniformCompleted = false;
+                saveData();
+            }
+        }
+    };
+
+    window.toggleCustomDate = function(dateStr) {
+        if (!appData.uniformSchedule) appData.uniformSchedule = { customDates: [] };
+        if (!appData.uniformSchedule.customDates) appData.uniformSchedule.customDates = [];
+        const idx = appData.uniformSchedule.customDates.indexOf(dateStr);
+        if (idx > -1) {
+            appData.uniformSchedule.customDates.splice(idx, 1);
+        } else {
+            appData.uniformSchedule.customDates.push(dateStr);
+        }
+        saveData();
+    };
+
+    window.changeCalendarMonth = function(delta) {
+        calendarCurrentDate.setMonth(calendarCurrentDate.getMonth() + delta);
+        renderTeacherCalendar();
+    };
+
+    function renderAll() {
+        document.getElementById('todayDateDisplay').innerText = getFormattedDate();
+        renderView();
+        if (unlockedState.select) window.renderSelect();
+        if (unlockedState.captain) renderCaptain();
+        if (unlockedState.teacher) renderTeacher();
+    }
+
+    function renderView() {
+        const viewUniformEl = document.getElementById('viewUniformContent');
+        const isPeriod = isUniformInspectionDay();
+        
+        if (isPeriod && !appData.uniformCompleted) {
+            const floors = ["一樓", "二樓", "三樓"];
+            let uHtml = '';
+            floors.forEach(fl => {
+                const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
+                let dutyText = assigned.length === 0 
+                    ? '<span class="no-duty">無當值</span>' 
+                    : assigned.map(s => `
+                        <span class="duty-tag ${(appData.uniformAttendance && appData.uniformAttendance[s]) ? 'tag-arrived' : 'tag-pending'}">
+                            ⭐️${s}(${(appData.uniformAttendance && appData.uniformAttendance[s]) ? '已到' : '未到'})
+                        </span>
+                    `).join(' ');
+                uHtml += `<div><strong style="color:#86198f;">📍${fl}：</strong>${dutyText}</div>`;
+            });
+            viewUniformEl.innerHTML = uHtml;
+        } else {
+            viewUniformEl.innerHTML = `<span style="font-weight:bold; color:#86198f;">✅ 已完成本月校服檢查</span>`;
+        }
+
+        document.getElementById('viewRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
+
+        const floors = ["地下", "一樓", "二樓", "三樓"];
+        const floorClasses = { "地下": "floor-G", "一樓": "floor-1", "二樓": "floor-2", "三樓": "floor-3" };
+        
+        let html = '';
+        floors.forEach(fl => {
+            const locs = appData.locations.filter(l => l.floor === fl && l.active);
+            html += `<div class="floor-box ${floorClasses[fl]}"><div class="floor-title">🏢 ${fl}</div>`;
+            if (locs.length === 0) {
+                html += `<div style="font-size:11.5px; color:#94a3b8; text-align:center;">（無開放地點）</div>`;
+            } else {
+                locs.forEach(l => {
+                    const assigned = appData.duties[l.id] || [];
+                    let dutyText = assigned.length === 0 
+                        ? '<span class="no-duty">沒有風紀當值</span>' 
+                        : assigned.map(s => `
+                            <span class="duty-tag ${appData.attendance[s] ? 'tag-arrived' : 'tag-pending'}">
+                                ⭐️${s}(${appData.attendance[s] ? '已到' : '未到'})
+                            </span>
+                        `).join('');
+
+                    html += `<div class="compact-item"><span class="loc-name">📍 ${l.name}</span>${dutyText}</div>`;
+                });
+            }
+            html += `</div>`;
+        });
+        document.getElementById('compactViewContent').innerHTML = html;
+    }
+
+    window.renderSelect = function() {
+        const select = document.getElementById('studentSelect');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">-- 請選擇名字 --</option>' + 
+            appData.students.map(s => {
+                const info = getStudentInfo(s);
+                return `<option value="${s}" ${s === currentVal ? 'selected' : ''}>⭐️ ${s} (${info.typeName})</option>`;
+            }).join('');
+
+        const idCardContainer = document.getElementById('studentProgressCard');
+        if (currentVal) {
+            const info = getStudentInfo(currentVal);
+            const percent = Math.min(100, Math.round((info.currentProgress / 15) * 100));
+            const remaining = 15 - info.currentProgress;
+
+            idCardContainer.style.display = 'block';
+            idCardContainer.innerHTML = `
+                <div class="prefect-id-card">
+                    <div class="id-card-header">
+                        <span class="id-card-school">⚡ 才俊學校 · 學生風紀隊</span>
+                        <span class="id-card-tag">🛡️ 虛擬風紀證</span>
+                    </div>
+                    <div class="id-card-body">
+                        <div class="id-card-profile">
+                            <div class="id-card-avatar">🛡️</div>
+                            <div class="id-card-info">
+                                <div class="id-card-name-row">
+                                    <span class="id-card-name">${currentVal}</span>
+                                    <span class="id-card-role-pill ${info.isTrainee ? 'id-role-trainee' : 'id-role-regular'}">${info.typeName}</span>
+                                </div>
+                                <div class="id-card-number">風紀編號：<span>${info.prefectId}</span></div>
+                            </div>
+                        </div>
+
+                        <div class="id-card-stats-grid">
+                            <div class="id-stat-box">
+                                <div class="id-stat-label">📋 累積當值總次數</div>
+                                <div class="id-stat-value">${info.total} 次</div>
+                            </div>
+                            <div class="id-stat-box">
+                                <div class="id-stat-label">💰 賺取 CJ Coins 總數</div>
+                                <div class="id-stat-value coin-val">${info.totalCoins} Coins</div>
+                            </div>
+                        </div>
+
+                        <div class="id-card-progress-box">
+                            <div class="id-progress-header">
+                                <span>🎯 獎勵進度（每滿 15 次獲 ${info.rate} Coins）</span>
+                                <span>${info.currentProgress} / 15 次 (${percent}%)</span>
+                            </div>
+                            <div class="id-progress-track">
+                                <div class="id-progress-fill" style="width:${percent}%;"></div>
+                            </div>
+                            <div class="id-progress-footer">
+                                <span>再當值 <strong>${remaining}</strong> 次可獲下一輪獎賞</span>
+                                ${info.pendingCoins > 0 ? `<span style="color:#fde047; font-weight:800;">🎁 待發放：+${info.pendingCoins} Coins</span>` : '<span>狀態：正常當值中</span>'}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            idCardContainer.style.display = 'none';
+        }
+
+        document.getElementById('restQuotaText').innerText = `${appData.resting.length}/2`;
+        const restBtnContainer = document.getElementById('restBtnContainer');
+        const isResting = currentVal && appData.resting.includes(currentVal);
+        
+        if (isResting) {
+            restBtnContainer.innerHTML = `<button class="btn-warning" onclick="toggleRest()">取消輪休</button>`;
+        } else {
+            restBtnContainer.innerHTML = `<button class="${appData.resting.length >= 2 ? 'btn-gray' : 'btn-warning'}" onclick="toggleRest()" ${appData.resting.length >= 2 ? 'disabled' : ''}>申請輪休</button>`;
+        }
+
+        const isPeriod = isUniformInspectionDay();
+        const uniformArea = document.getElementById('uniformSelectionArea');
+        if (isPeriod && !appData.uniformCompleted) {
+            const floors = ["一樓", "二樓", "三樓"];
+            let uHtml = '<div class="grid-list">';
+            floors.forEach(fl => {
+                const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
+                uHtml += `
+                    <div class="card" style="border-color:#f0abfc; background:#ffffff; padding:10px; margin-bottom:0;">
+                        <div style="font-weight:bold; margin-bottom:4px; color:#86198f;">📍 [${fl}] 校服儀容檢查</div>
+                        <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
+                        <button class="btn-purple" onclick="joinUniformDuty('${fl}')">選擇此樓層</button>
+                    </div>
+                `;
+            });
+            uHtml += '</div>';
+            uniformArea.innerHTML = uHtml;
+        } else {
+            uniformArea.innerHTML = `<div style="text-align:center; padding:8px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:8px; border:1px dashed #f0abfc;">📅 今天非校服檢查日或已完成檢查</div>`;
+        }
+
+        const activeLocs = appData.locations.filter(l => l.active);
+        const floorOrder = ["地下", "一樓", "二樓", "三樓"];
+        const floorClasses = { "地下": "floor-G", "一樓": "floor-1", "二樓": "floor-2", "三樓": "floor-3" };
+
+        const allFloors = Array.from(new Set([
+            ...floorOrder,
+            ...activeLocs.map(l => l.floor)
+        ]));
+
+        let groupedHtml = '';
+        allFloors.forEach(fl => {
+            const floorLocs = activeLocs
+                .filter(l => l.floor === fl)
+                .sort((a, b) => a.id - b.id);
+
+            if (floorLocs.length === 0) return;
+
+            const fClass = floorClasses[fl] || 'floor-G';
+            groupedHtml += `
+                <div class="select-floor-section ${fClass}">
+                    <div class="select-floor-header">
+                        <span>🏢 ${fl}</span>
+                        <span class="floor-count-pill">共 ${floorLocs.length} 個崗位</span>
+                    </div>
+                    <div class="grid-list">
+                        ${floorLocs.map(l => {
+                            const assigned = appData.duties[l.id] || [];
+                            const isJoined = currentVal && assigned.includes(currentVal);
+                            return `
+                                <div class="card" style="padding:10px; margin-bottom:0; ${isJoined ? 'border: 2px solid #10b981; background: #f0fdf4;' : ''}">
+                                    <div style="font-weight:bold; margin-bottom:4px; color:#0f172a;">📍 ${l.name}</div>
+                                    <div style="font-size:11.5px; color:#475569; margin-bottom:8px;">當前：${assigned.length ? assigned.map(s=>'⭐️'+s).join(', ') : '無'}</div>
+                                    <button class="${isJoined ? 'btn-blue' : 'btn-main'}" onclick="joinDuty(${l.id})">
+                                        ${isJoined ? '✓ 已選此崗位' : '選擇此崗位'}
+                                    </button>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        });
+
+        document.getElementById('selectionList').innerHTML = groupedHtml || '<div style="font-size:12.5px; color:#94a3b8;">（今日暫無開放當值地點）</div>';
+    };
+
+    function renderCaptain() {
+        const capUniformList = document.getElementById('captainUniformList');
+        const isPeriod = isUniformInspectionDay();
+        if (isPeriod && !appData.uniformCompleted) {
+            const floors = ["一樓", "二樓", "三樓"];
+            let uHtml = '<div class="grid-list">';
+            floors.forEach(fl => {
+                const assigned = (appData.uniformDuties && appData.uniformDuties[fl]) || [];
+                uHtml += `
+                    <div class="card" style="border-color:#f0abfc; padding:10px; margin-bottom:0;">
+                        <div style="font-weight:bold; margin-bottom:4px; color:#86198f;">📍 [${fl}] 校服儀容檢查</div>
+                        ${assigned.length === 0 ? '<div style="font-size:11.5px; color:#94a3b8;">無人選擇</div>' : assigned.map(s => `
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                                <span style="font-size:12px;">⭐️ ${s}</span>
+                                <button class="${(appData.uniformAttendance && appData.uniformAttendance[s]) ? 'btn-main' : 'btn-warning'}" style="padding:4px 10px;" onclick="toggleUniformAttendance('${s}')">
+                                    ${(appData.uniformAttendance && appData.uniformAttendance[s]) ? '已到' : '點到'}
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            });
+            uHtml += '</div>';
+            capUniformList.innerHTML = uHtml;
+        } else {
+            capUniformList.innerHTML = `<div style="text-align:center; padding:8px; font-size:13px; font-weight:bold; color:#86198f; background:#ffffff; border-radius:8px; border:1px dashed #f0abfc;">📅 今天非校服檢查日或已完成檢查</div>`;
+        }
+
+        document.getElementById('captainRestList').innerText = appData.resting.length ? appData.resting.map(s => `⭐️${s}`).join(', ') : '無';
+        
+        const activeLocs = appData.locations.filter(l => l.active);
+        document.getElementById('captainList').innerHTML = activeLocs.map(l => {
+            const assigned = appData.duties[l.id] || [];
+            return `
+                <div class="card" style="padding:10px; margin-bottom:0;">
+                    <div style="font-weight:bold; margin-bottom:4px; color:#0f172a;">📍 [${l.floor}] ${l.name}</div>
+                    ${assigned.length === 0 ? '<div style="font-size:11.5px; color:#94a3b8;">無人選擇</div>' : assigned.map(s => `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                            <span style="font-size:12px;">⭐️ ${s}</span>
+                            <button class="${appData.attendance[s] ? 'btn-main' : 'btn-warning'}" style="padding:4px 10px;" onclick="toggleAttendance('${s}')">
+                                ${appData.attendance[s] ? '已到' : '點到'}
+                            </button>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderTeacher() {
+        document.getElementById('statsTableBody').innerHTML = appData.students.map(s => {
+            const info = getStudentInfo(s);
+
+            return `
+                <tr>
+                    <td><span class="id-pill">${info.prefectId}</span></td>
+                    <td>⭐️ <strong>${s}</strong></td>
+                    <td><span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span></td>
+                    <td><strong>${info.total}</strong> 次</td>
+                    <td><strong style="color:#0284c7;">${info.currentProgress}</strong> / 15 次</td>
+                    <td><span class="coin-badge">💰 ${info.totalCoins} Coins</span></td>
+                    <td>
+                        <span class="new-coin-badge">
+                            🎁 +${info.pendingCoins} Coins
+                        </span>
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <button class="btn-main" style="padding:4px 8px;" onclick="changeStat('${s}', 1)">+1</button>
+                            <button class="btn-danger" style="padding:4px 8px;" onclick="changeStat('${s}', -1)">-1</button>
+                            <button class="btn-blue" style="padding:4px 9px; ${info.pendingCoins === 0 ? 'opacity:0.5; cursor:not-allowed;' : ''}" 
+                                onclick="issueCoins('${s}')" ${info.pendingCoins === 0 ? 'disabled' : ''}>
+                                ✅ 已發放CJ Coins
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        const floors = ["地下", "一樓", "二樓", "三樓"];
+        let locHtml = '';
+        floors.forEach(fl => {
+            const locs = appData.locations.filter(l => l.floor === fl);
+            locHtml += `<h5 style="margin:10px 0 4px 0; color:#0369a1;">🏢 ${fl}</h5>`;
+            if(locs.length === 0) locHtml += `<div style="font-size:11.5px; color:#94a3b8;">尚無地點</div>`;
+            locs.forEach(l => {
+                locHtml += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f1f5f9; font-size:12.5px; gap:8px; flex-wrap:wrap;">
+                        <span>📍 <strong>${l.name}</strong></span>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-blue" style="padding:4px 8px; font-size:11.5px;" onclick="renameLocation(${l.id})">修改名稱</button>
+                            <button class="${l.active ? 'btn-main' : 'btn-warning'}" style="padding:4px 8px; font-size:11.5px;" onclick="toggleLocActive(${l.id})">${l.active ? '開放中' : '已關閉'}</button>
+                            <button class="btn-danger" style="padding:4px 8px; font-size:11.5px;" onclick="deleteLocation(${l.id})">刪除</button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+        document.getElementById('teacherFloorLocations').innerHTML = locHtml;
+
+        document.getElementById('studentTags').innerHTML = appData.students.map(s => {
+            const info = getStudentInfo(s);
+            return `
+                <span style="display:inline-flex; align-items:center; gap:5px; background:#f0f9ff; border:1px solid #bae6fd; padding:5px 10px; border-radius:16px; margin:3px; font-size:12px;">
+                    <span class="id-pill">${info.prefectId}</span>
+                    <span>⭐️ <strong>${s}</strong></span>
+                    <span class="type-badge ${info.isTrainee ? 'badge-trainee' : 'badge-regular'}">${info.typeName}</span>
+                    <button type="button" class="btn-warning" style="padding:2px 7px; font-size:11px; border-radius:10px;" onclick="editStudentId('${s}')">✏️ 改編號</button>
+                    <b style="cursor:pointer;color:#f43f5e;margin-left:3px;font-size:15px;padding:0 2px;" onclick="removeStudent('${s}')" title="刪除風紀">×</b>
+                </span>
+            `;
+        }).join('');
+
+        renderTeacherCalendar();
+    }
+
+    function renderTeacherCalendar() {
+        const year = calendarCurrentDate.getFullYear();
+        const month = calendarCurrentDate.getMonth();
+        document.getElementById('calendarMonthLabel').innerText = `📅 ${year}年 ${month + 1}月`;
+
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = formatDateString(new Date());
+
+        const headers = ['日', '一', '二', '三', '四', '五', '六'];
+        let calHtml = headers.map(h => `<div class="calendar-day-header">${h}</div>`).join('');
+
+        for (let i = 0; i < firstDay; i++) {
+            calHtml += `<div class="calendar-day empty"></div>`;
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+            const thisDate = new Date(year, month, d);
+            const dateStr = formatDateString(thisDate);
+            const isToday = (dateStr === todayStr);
+            const isActive = isUniformInspectionDay(thisDate);
+
+            calHtml += `
+                <div class="calendar-day ${isActive ? 'active' : ''} ${isToday ? 'today' : ''}" onclick="toggleCustomDate('${dateStr}')">
+                    ${d}
+                </div>
+            `;
+        }
+
+        document.getElementById('teacherCalendarGrid').innerHTML = calHtml;
+    }
+</script>
+
+</body>
+</html>
